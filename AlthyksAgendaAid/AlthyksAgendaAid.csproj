@@ -1,0 +1,21 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+
+  <PropertyGroup>
+    <AssemblyName>AlthyksAgendaAid</AssemblyName>
+    <RootNamespace>AlthyksAgendaAid</RootNamespace>
+    <Product>Althyk's Agenda Aid</Product>
+    <AssemblyTitle>Althyk's Agenda Aid</AssemblyTitle>
+    <Description>A Dalamud plugin for Final Fantasy XIV Online.</Description>
+    <Authors>erwin-xiv</Authors>
+    <Version>0.0.0.1</Version>
+    <PackageProjectUrl></PackageProjectUrl>
+    <PackageLicenseExpression></PackageLicenseExpression>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Plugin manifest, consumed by DalamudPackager -->
+    <None Include="AlthyksAgendaAid.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
