@@ -160,9 +160,9 @@ public class MainWindow : Window, IDisposable
 
         LabelFirstCombo("State", "##ovState", 110, ref overviewStateFilter, StateFilters);
         ImGui.SameLine();
-        LabelFirstLabelCombo("Label", "##ovLabel", 110, ref overviewLabelFilter);
-        ImGui.SameLine();
         LabelFirstCombo("Repetition", "##ovRepetition", 110, ref overviewRepetitionFilter, RepetitionFilters);
+        ImGui.SameLine();
+        LabelFirstLabelCombo("Label", "##ovLabel", 110, ref overviewLabelFilter);
         ImGui.Separator();
 
         var visible = tasks.Tasks.Where(t =>
@@ -288,28 +288,13 @@ public class MainWindow : Window, IDisposable
     {
         if (ImGui.Button("New task"))
             openEditor(null);
+        ImGui.Separator();
 
-        ImGui.SetNextItemWidth(110);
-        ImGui.Combo("Repetition", ref repetitionFilter, RepetitionFilters, RepetitionFilters.Length);
+        LabelFirstCombo("Repetition", "##tasksRepetition", 110, ref repetitionFilter, RepetitionFilters);
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(110);
-        var labelPreview = labelFilter == Guid.Empty ? "Any" : tasks.GetLabel(labelFilter).Name;
-        if (ImGui.BeginCombo("Label", labelPreview))
-        {
-            if (ImGui.Selectable("Any", labelFilter == Guid.Empty))
-                labelFilter = Guid.Empty;
-            foreach (var label in tasks.AllLabels)
-            {
-                if (ImGui.Selectable(label.Name, labelFilter == label.Id))
-                    labelFilter = label.Id;
-            }
-
-            ImGui.EndCombo();
-        }
-
+        LabelFirstCombo("Completed", "##tasksCompleted", 140, ref completedFilter, CompletedFilters);
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(140);
-        ImGui.Combo("Completed", ref completedFilter, CompletedFilters, CompletedFilters.Length);
+        LabelFirstLabelCombo("Label", "##tasksLabel", 110, ref labelFilter);
         ImGui.Separator();
 
         var filtered = tasks.Tasks.Where(t =>
