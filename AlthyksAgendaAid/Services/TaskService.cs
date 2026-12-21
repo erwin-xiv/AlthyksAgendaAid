@@ -23,7 +23,42 @@ public class TaskService
 
     public bool IsLoggedIn => CurrentCharacter != 0;
 
-    public IReadOnlyList<TaskItem> Tasks => configuration.Tasks;
+    /// <summary>Tasks visible to the current character: all repeating ones plus its own one-time tasks.</summary>
+    public IEnumerable<TaskItem> Tasks => configuration.Tasks.Where(IsVisible);
+
+    public static bool IsVisible(TaskItem task) =>
+        task.Repetition is not null || task.OwnerCharacterId is null || task.OwnerCharacterId == CurrentCharacter;
+
+    /// <summary>Repeating tasks are shared; tasks without repetition belong to the current character.</summary>
+    public void UpdateOwnership(TaskItem task)
+    {
+        if (task.Repetition is not null)
+            task.OwnerCharacterId = null;
+        else if (CurrentCharacter != 0)
+            task.OwnerCharacterId = CurrentCharacter;
+    }
+
+    /// <summary>Deletes finished tasks without repetition (meant for the plugin launch).</summary>
+    public int PurgeFinishedOneTimeTasks()
+    {
+        var finished = configuration.Tasks.Where(t =>
+            t.Repetition is null
+            && t.OwnerCharacterId is { } owner
+            && configuration.Progress.TryGetValue(owner, out var progress)
+            && progress.TryGetValue(t.Id, out var p)
+            && p.State == TaskState.Done).ToList();
+
+        foreach (var task in finished)
+        {
+            configuration.Tasks.Remove(task);
+            foreach (var perCharacter in configuration.Progress.Values)
+                perCharacter.Remove(task.Id);
+        }
+
+        if (finished.Count > 0)
+            configuration.Save();
+        return finished.Count;
+    }
 
     public void Save() => configuration.Save();
 
@@ -127,7 +162,7 @@ public class TaskService
             return;
 
         var changed = false;
-        foreach (var task in configuration.Tasks)
+        foreach (var task in Tasks)
         {
             if (task.Repetition is not { } pattern || !pattern.IsActive(DateTime.Now))
                 continue;
@@ -147,7 +182,7 @@ public class TaskService
     public TaskCounts GetCounts()
     {
         int open = 0, done = 0, due = 0;
-        foreach (var task in configuration.Tasks)
+        foreach (var task in Tasks)
         {
             if (GetState(task) == TaskState.Done)
                 done++;

@@ -97,6 +97,12 @@ public class TaskItem
 
     public DateTime? DueDate { get; set; }
     public RepetitionPattern? Repetition { get; set; }
+
+    /// <summary>
+    /// Content id of the character a task without repetition belongs to. Repeating tasks are shared by all
+    /// characters and have none. Tasks without repetition and without owner predate this rule and stay visible.
+    /// </summary>
+    public ulong? OwnerCharacterId { get; set; }
 }
 
 /// <summary>Per-character progress of a single task.</summary>

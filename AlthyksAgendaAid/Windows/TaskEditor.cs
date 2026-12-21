@@ -58,8 +58,6 @@ public class TaskEditor
     {
         var close = false;
 
-        ImGui.TextUnformatted(existing is null ? "New task" : "Edit task");
-        ImGui.Separator();
 
         // Captions sit in a fixed column to the left of their inputs.
         var column = ImGui.CalcTextSize("Description").X + ImGui.GetStyle().ItemSpacing.X * 2;
@@ -166,7 +164,12 @@ public class TaskEditor
 
         ImGui.Separator();
 
-        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid;
+        // Tasks without repetition belong to a character, so one has to be logged in to save them.
+        var needsCharacter = !repeats && existing?.OwnerCharacterId is null && !tasks.IsLoggedIn;
+        if (needsCharacter)
+            ImGui.TextColored(Theme.Red, "Log in to a character to save a task without repetition.");
+
+        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid && !needsCharacter;
         ImGui.BeginDisabled(!canSave);
         if (ImGui.Button("Save"))
         {
@@ -223,6 +226,7 @@ public class TaskEditor
                 EndDate = hasEnd && TryParseDate(endText, out var end) ? end : null,
             };
 
+        tasks.UpdateOwnership(task);
         tasks.Save();
     }
 

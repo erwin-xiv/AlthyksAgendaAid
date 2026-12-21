@@ -29,10 +29,9 @@ public class MainWindow : Window, IDisposable
 
     private readonly Plugin plugin;
     private readonly TaskService tasks;
-    private readonly Action openNewTask;
+    private readonly Action<TaskItem?> openEditor;
 
     private Section section = Section.Overview;
-    private TaskEditor? editor;
 
     // Overview filters
     private int overviewStateFilter;
@@ -47,12 +46,12 @@ public class MainWindow : Window, IDisposable
     // Labels
     private string newLabelName = string.Empty;
 
-    public MainWindow(Plugin plugin, TaskService tasks, Action openNewTask)
+    public MainWindow(Plugin plugin, TaskService tasks, Action<TaskItem?> openEditor)
         : base($"{Plugin.DisplayName} - v{GetVersion()}###AlthyksAgendaAidMain")
     {
         this.plugin = plugin;
         this.tasks = tasks;
-        this.openNewTask = openNewTask;
+        this.openEditor = openEditor;
 
         Size = new Vector2(620, 400);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -73,7 +72,6 @@ public class MainWindow : Window, IDisposable
     public void Show(Section target)
     {
         section = target;
-        editor = null;
         IsOpen = true;
     }
 
@@ -96,13 +94,6 @@ public class MainWindow : Window, IDisposable
 
         using (ImRaiiChild.Begin("##content", new Vector2(0, 0)))
         {
-            if (editor is not null)
-            {
-                if (editor.Draw())
-                    editor = null;
-                return;
-            }
-
             switch (section)
             {
                 case Section.Overview: DrawOverview(); break;
@@ -144,7 +135,6 @@ public class MainWindow : Window, IDisposable
         if (ImGuiComponents.IconButton($"##nav{target}", icon, null, null, null, size))
         {
             section = target;
-            editor = null;
         }
 
         if (selected)
@@ -159,7 +149,7 @@ public class MainWindow : Window, IDisposable
     private void DrawOverview()
     {
         if (ImGui.Button("New task"))
-            openNewTask();
+            openEditor(null);
         ImGui.Separator();
 
         if (!tasks.IsLoggedIn)
@@ -270,7 +260,7 @@ public class MainWindow : Window, IDisposable
         var editLabel = "Edit";
         ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(editLabel).X - ImGui.GetStyle().FramePadding.X * 2);
         if (ImGui.Button(editLabel))
-            editor = new TaskEditor(tasks, task);
+            openEditor(task);
 
         ImGui.Indent();
         if (!string.IsNullOrWhiteSpace(task.Description))
@@ -297,7 +287,7 @@ public class MainWindow : Window, IDisposable
     private void DrawTasks()
     {
         if (ImGui.Button("New task"))
-            openNewTask();
+            openEditor(null);
 
         ImGui.SetNextItemWidth(110);
         ImGui.Combo("Repetition", ref repetitionFilter, RepetitionFilters, RepetitionFilters.Length);

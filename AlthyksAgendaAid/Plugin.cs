@@ -29,7 +29,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly TaskService tasks;
     private readonly DtrService dtr;
     private MainWindow MainWindow { get; }
-    private NewTaskWindow NewTaskWindow { get; }
+    private TaskEditorWindow TaskEditorWindow { get; }
 
     private bool resetPending;
     private long lastDtrUpdate;
@@ -39,9 +39,10 @@ public sealed class Plugin : IDalamudPlugin
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
         tasks = new TaskService(Configuration);
-        NewTaskWindow = new NewTaskWindow(tasks);
-        MainWindow = new MainWindow(this, tasks, NewTaskWindow.Show);
-        WindowSystem.AddWindow(NewTaskWindow);
+        tasks.PurgeFinishedOneTimeTasks();
+        TaskEditorWindow = new TaskEditorWindow(tasks);
+        MainWindow = new MainWindow(this, tasks, TaskEditorWindow.Show);
+        WindowSystem.AddWindow(TaskEditorWindow);
         WindowSystem.AddWindow(MainWindow);
 
         dtr = new DtrService(Configuration, tasks, ToggleMainUi);
@@ -72,7 +73,7 @@ public sealed class Plugin : IDalamudPlugin
 
         WindowSystem.RemoveAllWindows();
         MainWindow.Dispose();
-        NewTaskWindow.Dispose();
+        TaskEditorWindow.Dispose();
         dtr.Dispose();
 
         CommandManager.RemoveHandler(CommandName);

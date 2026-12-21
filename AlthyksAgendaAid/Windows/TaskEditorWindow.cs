@@ -1,19 +1,23 @@
 using System;
 using System.Numerics;
+using AlthyksAgendaAid.Models;
 using AlthyksAgendaAid.Services;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 
 namespace AlthyksAgendaAid.Windows;
 
-/// <summary>Separate window for creating a new task.</summary>
-public class NewTaskWindow : Window, IDisposable
+/// <summary>The single window used to create a new task or edit an existing one.</summary>
+public class TaskEditorWindow : Window, IDisposable
 {
+    private const string NewTitle = "New task###AlthyksAgendaAidTaskEditor";
+    private const string EditTitle = "Edit task###AlthyksAgendaAidTaskEditor";
+
     private readonly TaskService tasks;
     private TaskEditor? editor;
 
-    public NewTaskWindow(TaskService tasks)
-        : base("New task###AlthyksAgendaAidNewTask")
+    public TaskEditorWindow(TaskService tasks)
+        : base(NewTitle)
     {
         this.tasks = tasks;
 
@@ -28,16 +32,22 @@ public class NewTaskWindow : Window, IDisposable
 
     public void Dispose() { }
 
-    /// <summary>Opens the window with a fresh, empty editor.</summary>
-    public void Show()
+    /// <summary>Opens the window for a new task (<c>null</c>) or for editing the given task.</summary>
+    public void Show(TaskItem? task)
     {
-        editor = new TaskEditor(tasks, null);
+        editor = new TaskEditor(tasks, task);
+        WindowName = task is null ? NewTitle : EditTitle;
         IsOpen = true;
     }
 
     public override void Draw()
     {
-        editor ??= new TaskEditor(tasks, null);
+        if (editor is null)
+        {
+            IsOpen = false;
+            return;
+        }
+
         if (editor.Draw())
         {
             editor = null;
