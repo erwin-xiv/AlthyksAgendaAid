@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AlthyksAgendaAid.Models;
+
+namespace AlthyksAgendaAid.Services;
+
+public readonly record struct TaskCounts(int Open, int Done, int Due);
+
+/// <summary>Task, label and per-character progress logic on top of the <see cref="Configuration"/>.</summary>
+public class TaskService
+{
+    private readonly Configuration configuration;
+
+    public TaskService(Configuration configuration)
+    {
+        this.configuration = configuration;
+    }
+
+    /// <summary>Content id of the current character, or 0 when not logged in.</summary>
+    public static ulong CurrentCharacter =>
+        Plugin.ClientState.IsLoggedIn && Plugin.PlayerState.IsLoaded ? Plugin.PlayerState.ContentId : 0;
+
+    public bool IsLoggedIn => CurrentCharacter != 0;
+
+    public IReadOnlyList<TaskItem> Tasks => configuration.Tasks;
+
+    public void Save() => configuration.Save();
+
+    // ---- Labels -------------------------------------------------------------------------------
+
+    public IEnumerable<TaskLabel> AllLabels => TaskLabel.Presets.Concat(configuration.CustomLabels);
+
+    public TaskLabel GetLabel(Guid id) =>
+        AllLabels.FirstOrDefault(l => l.Id == id) ?? TaskLabel.Presets[0];
+
+    public TaskLabel AddLabel(string name)
+    {
+        var label = new TaskLabel { Name = name.Trim() };
+        configuration.CustomLabels.Add(label);
+        configuration.Save();
+        return label;
+    }
+
+    public void RemoveLabel(TaskLabel label)
+    {
+        if (label.IsPreset)
+            return;
+
+        configuration.CustomLabels.Remove(label);
+        foreach (var task in configuration.Tasks.Where(t => t.LabelId == label.Id))
+            task.LabelId = TaskLabel.NoneId;
+        configuration.Save();
+    }
+
+    // ---- Tasks --------------------------------------------------------------------------------
+
+    public TaskItem AddTask(string title)
+    {
+        var task = new TaskItem { Title = title.Trim() };
+        configuration.Tasks.Add(task);
+        configuration.Save();
+        return task;
+    }
+
+    public void RemoveTask(TaskItem task)
+    {
+        configuration.Tasks.Remove(task);
+        foreach (var perCharacter in configuration.Progress.Values)
+            perCharacter.Remove(task.Id);
+        configuration.Save();
+    }
+
+    // ---- Per-character progress ---------------------------------------------------------------
+
+    public TaskProgress? GetProgress(TaskItem task, bool create = false)
+    {
+        var character = CurrentCharacter;
+        if (character == 0)
+            return null;
+
+        if (!configuration.Progress.TryGetValue(character, out var perCharacter))
+        {
+            if (!create)
+                return null;
+            perCharacter = configuration.Progress[character] = [];
+        }
+
+        if (!perCharacter.TryGetValue(task.Id, out var progress) && create)
+            progress = perCharacter[task.Id] = new TaskProgress();
+
+        return progress;
+    }
+
+    public TaskState GetState(TaskItem task) => GetProgress(task)?.State ?? TaskState.Open;
+
+    public void SetState(TaskItem task, TaskState state)
+    {
+        var progress = GetProgress(task, create: true);
+        if (progress is null || progress.State == state)
+            return;
+
+        progress.State = state;
+        if (state == TaskState.Done)
+            progress.LastCompleted = DateTime.UtcNow;
+        configuration.Save();
+    }
+
+    /// <summary>Clicking the state control: Open -> In Progress -> Done -> Open.</summary>
+    public void CycleState(TaskItem task) => SetState(task, GetState(task) switch
+    {
+        TaskState.Open => TaskState.InProgress,
+        TaskState.InProgress => TaskState.Done,
+        _ => TaskState.Open,
+    });
+
+    public DateTime? GetLastCompleted(TaskItem task) => GetProgress(task)?.LastCompleted;
+
+    /// <summary>A task is due once its due date has been reached and it is not done.</summary>
+    public bool IsDue(TaskItem task) =>
+        task.DueDate is { } due && due.Date <= DateTime.Now.Date && GetState(task) != TaskState.Done;
+
+    /// <summary>Resets repeatable tasks that are Done back to Open. Meant to run on login.</summary>
+    public void ResetRepeatingTasks()
+    {
+        if (!IsLoggedIn)
+            return;
+
+        var changed = false;
+        foreach (var task in configuration.Tasks)
+        {
+            if (task.Repetition is not { } pattern || !pattern.IsActive(DateTime.Now))
+                continue;
+
+            var progress = GetProgress(task);
+            if (progress is { State: TaskState.Done })
+            {
+                progress.State = TaskState.Open;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            configuration.Save();
+    }
+
+    public TaskCounts GetCounts()
+    {
+        int open = 0, done = 0, due = 0;
+        foreach (var task in configuration.Tasks)
+        {
+            if (GetState(task) == TaskState.Done)
+                done++;
+            else
+                open++;
+
+            if (IsDue(task))
+                due++;
+        }
+
+        return new TaskCounts(open, done, due);
+    }
+
+    /// <summary>Due first, then In Progress, Open, Done; then by title.</summary>
+    public IEnumerable<TaskItem> GetOverviewOrder(IEnumerable<TaskItem> tasks) => tasks
+        .OrderBy(t => IsDue(t) ? 0 : 1)
+        .ThenBy(t => GetState(t) switch
+        {
+            TaskState.InProgress => 0,
+            TaskState.Open => 1,
+            _ => 2,
+        })
+        .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase);
+
+    public static string DescribeLastCompleted(DateTime? utc)
+    {
+        if (utc is not { } t)
+            return "never";
+
+        var span = DateTime.UtcNow - t;
+        if (span < TimeSpan.FromMinutes(1)) return "just now";
+        if (span < TimeSpan.FromHours(1)) return $"{(int)span.TotalMinutes} minutes ago";
+        if (span < TimeSpan.FromHours(24) && t.ToLocalTime().Date == DateTime.Now.Date)
+            return $"{(int)span.TotalHours} hours ago";
+
+        var days = (DateTime.Now.Date - t.ToLocalTime().Date).Days;
+        return days switch
+        {
+            <= 0 => $"{(int)span.TotalHours} hours ago",
+            1 => "yesterday",
+            _ => $"{days} days ago",
+        };
+    }
+}

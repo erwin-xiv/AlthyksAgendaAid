@@ -1,32 +1,409 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Reflection;
+using AlthyksAgendaAid.Models;
+using AlthyksAgendaAid.Services;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using Dalamud.Interface.Components;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
 namespace AlthyksAgendaAid.Windows;
 
+public enum Section
+{
+    Overview,
+    Tasks,
+    Labels,
+    Settings,
+}
+
 public class MainWindow : Window, IDisposable
 {
-    private readonly Plugin plugin;
+    private static readonly string[] RepetitionFilters = ["Any", "None", "Daily", "Weekly", "Monthly", "Custom"];
+    private static readonly string[] StateFilters = ["All", "Open", "In Progress", "Done"];
+    private static readonly string[] CompletedFilters = ["Any", "Completed before", "Never completed"];
 
-    public MainWindow(Plugin plugin)
-        : base($"{Plugin.DisplayName}###AlthyksAgendaAidMain")
+    private readonly Plugin plugin;
+    private readonly TaskService tasks;
+    private readonly Action openNewTask;
+
+    private Section section = Section.Overview;
+    private TaskEditor? editor;
+
+    // Overview filters
+    private int overviewStateFilter;
+    private Guid overviewLabelFilter = Guid.Empty;
+    private int overviewRepetitionFilter;
+
+    // Tasks filters
+    private int repetitionFilter;
+    private Guid labelFilter = Guid.Empty;
+    private int completedFilter;
+
+    // Labels
+    private string newLabelName = string.Empty;
+
+    public MainWindow(Plugin plugin, TaskService tasks, Action openNewTask)
+        : base($"{Plugin.DisplayName} - v{GetVersion()}###AlthyksAgendaAidMain")
     {
         this.plugin = plugin;
+        this.tasks = tasks;
+        this.openNewTask = openNewTask;
 
-        Size = new Vector2(300, 200);
+        Size = new Vector2(620, 400);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(200, 100),
+            MinimumSize = new Vector2(420, 250),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
+
+        IsOpen = plugin.Configuration.MainWindowOpen;
     }
+
+    private static string GetVersion() =>
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0";
 
     public void Dispose() { }
 
+    public void Show(Section target)
+    {
+        section = target;
+        editor = null;
+        IsOpen = true;
+    }
+
+    public override void OnOpen()
+    {
+        plugin.Configuration.MainWindowOpen = true;
+        plugin.Configuration.Save();
+    }
+
+    public override void OnClose()
+    {
+        plugin.Configuration.MainWindowOpen = false;
+        plugin.Configuration.Save();
+    }
+
     public override void Draw()
     {
-        // Main window content goes here.
+        DrawSidebar();
+        ImGui.SameLine();
+
+        using (ImRaiiChild.Begin("##content", new Vector2(0, 0)))
+        {
+            if (editor is not null)
+            {
+                if (editor.Draw())
+                    editor = null;
+                return;
+            }
+
+            switch (section)
+            {
+                case Section.Overview: DrawOverview(); break;
+                case Section.Tasks: DrawTasks(); break;
+                case Section.Labels: DrawLabels(); break;
+                case Section.Settings: DrawSettings(); break;
+            }
+        }
+    }
+
+    // ---- Sidebar ------------------------------------------------------------------------------
+
+    private void DrawSidebar()
+    {
+        var height = ImGui.GetContentRegionAvail().Y;
+        var buttonSize = new Vector2(32, 32) * ImGuiHelpers.GlobalScale;
+        var width = buttonSize.X + ImGui.GetStyle().WindowPadding.X;
+
+        using (ImRaiiChild.Begin("##sidebar", new Vector2(width, height)))
+        {
+            SidebarButton(Section.Overview, FontAwesomeIcon.HourglassHalf, "Overview", buttonSize);
+            SidebarButton(Section.Tasks, FontAwesomeIcon.ListUl, "Tasks", buttonSize);
+            SidebarButton(Section.Labels, FontAwesomeIcon.Tag, "Labels", buttonSize);
+
+            // Settings sits at the bottom.
+            var remaining = ImGui.GetContentRegionAvail().Y - buttonSize.Y;
+            if (remaining > 0)
+                ImGui.Dummy(new Vector2(0, remaining));
+            SidebarButton(Section.Settings, FontAwesomeIcon.Cog, "Settings", buttonSize);
+        }
+    }
+
+    private void SidebarButton(Section target, FontAwesomeIcon icon, string tooltip, Vector2 size)
+    {
+        var selected = section == target;
+        if (selected)
+            ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+
+        if (ImGuiComponents.IconButton($"##nav{target}", icon, null, null, null, size))
+        {
+            section = target;
+            editor = null;
+        }
+
+        if (selected)
+            ImGui.PopStyleColor();
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(tooltip);
+    }
+
+    // ---- Overview -----------------------------------------------------------------------------
+
+    private void DrawOverview()
+    {
+        if (ImGui.Button("New task"))
+            openNewTask();
+        ImGui.Separator();
+
+        if (!tasks.IsLoggedIn)
+        {
+            ImGui.TextUnformatted("waiting ...");
+            return;
+        }
+
+        LabelFirstCombo("State", "##ovState", 110, ref overviewStateFilter, StateFilters);
+        ImGui.SameLine();
+        LabelFirstLabelCombo("Label", "##ovLabel", 110, ref overviewLabelFilter);
+        ImGui.SameLine();
+        LabelFirstCombo("Repetition", "##ovRepetition", 110, ref overviewRepetitionFilter, RepetitionFilters);
+        ImGui.Separator();
+
+        var visible = tasks.Tasks.Where(t =>
+            (overviewStateFilter == 0 || (int)tasks.GetState(t) == overviewStateFilter - 1)
+            && (overviewLabelFilter == Guid.Empty || t.LabelId == overviewLabelFilter)
+            && MatchesRepetition(t, overviewRepetitionFilter));
+
+        foreach (var task in tasks.GetOverviewOrder(visible).ToList())
+            DrawTaskRow(task, withState: true);
+    }
+
+    /// <summary>Selectbox with its label drawn in front of it.</summary>
+    private static bool LabelFirstCombo(string label, string id, float width, ref int index, string[] items)
+    {
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(label);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(width);
+        return ImGui.Combo(id, ref index, items, items.Length);
+    }
+
+    /// <summary>Label selectbox (with an "Any" entry) with its caption drawn in front of it.</summary>
+    private bool LabelFirstLabelCombo(string caption, string id, float width, ref Guid labelId)
+    {
+        var changed = false;
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(caption);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(width);
+        if (ImGui.BeginCombo(id, labelId == Guid.Empty ? "Any" : tasks.GetLabel(labelId).Name))
+        {
+            if (ImGui.Selectable("Any", labelId == Guid.Empty))
+            {
+                labelId = Guid.Empty;
+                changed = true;
+            }
+
+            foreach (var label in tasks.AllLabels)
+            {
+                if (ImGui.Selectable(label.Name, labelId == label.Id))
+                {
+                    labelId = label.Id;
+                    changed = true;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        return changed;
+    }
+
+    private static bool MatchesRepetition(TaskItem task, int filterIndex)
+    {
+        if (filterIndex == 0)
+            return true;
+
+        var category = task.Repetition is null
+            ? "None"
+            : char.ToUpperInvariant(task.Repetition.Category[0]) + task.Repetition.Category[1..];
+        return string.Equals(category, RepetitionFilters[filterIndex], StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void DrawTaskRow(TaskItem task, bool withState)
+    {
+        ImGui.PushID(task.Id.ToString());
+
+        var due = tasks.IsDue(task);
+        var state = tasks.GetState(task);
+
+        if (withState)
+        {
+            var (icon, color) = state switch
+            {
+                TaskState.Done => (FontAwesomeIcon.CheckSquare, Theme.Green),
+                TaskState.InProgress => (FontAwesomeIcon.PlayCircle, Theme.Yellow),
+                _ => (FontAwesomeIcon.Square, due ? Theme.Red : Vector4.One),
+            };
+
+            ImGui.PushStyleColor(ImGuiCol.Text, color);
+            if (ImGuiComponents.IconButton("##state", icon))
+                tasks.CycleState(task);
+            ImGui.PopStyleColor();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip($"{state} (click to change)");
+            ImGui.SameLine();
+        }
+
+        var title = state == TaskState.Done ? $"{task.Title} (done)" : task.Title;
+        if (due)
+            ImGui.TextColored(Theme.Red, $"{title}  - due {task.DueDate:yyyy-MM-dd}!");
+        else
+            ImGui.TextUnformatted(title);
+
+        var editLabel = "Edit";
+        ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(editLabel).X - ImGui.GetStyle().FramePadding.X * 2);
+        if (ImGui.Button(editLabel))
+            editor = new TaskEditor(tasks, task);
+
+        ImGui.Indent();
+        if (!string.IsNullOrWhiteSpace(task.Description))
+            ImGui.TextWrapped(task.Description);
+
+        var parts = new List<string>();
+        var label = tasks.GetLabel(task.LabelId);
+        if (label.Id != TaskLabel.NoneId)
+            parts.Add($"[{label.Name}]");
+        if (task.Repetition is { } pattern)
+            parts.Add($"repeats {pattern.Describe()}");
+        if (task.DueDate is { } dueDate && !due)
+            parts.Add($"due {dueDate:yyyy-MM-dd}");
+        parts.Add($"last done: {TaskService.DescribeLastCompleted(tasks.GetLastCompleted(task))}");
+        ImGui.TextColored(Theme.Dim, string.Join("  |  ", parts));
+        ImGui.Unindent();
+
+        ImGui.Spacing();
+        ImGui.PopID();
+    }
+
+    // ---- Tasks --------------------------------------------------------------------------------
+
+    private void DrawTasks()
+    {
+        if (ImGui.Button("New task"))
+            openNewTask();
+
+        ImGui.SetNextItemWidth(110);
+        ImGui.Combo("Repetition", ref repetitionFilter, RepetitionFilters, RepetitionFilters.Length);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(110);
+        var labelPreview = labelFilter == Guid.Empty ? "Any" : tasks.GetLabel(labelFilter).Name;
+        if (ImGui.BeginCombo("Label", labelPreview))
+        {
+            if (ImGui.Selectable("Any", labelFilter == Guid.Empty))
+                labelFilter = Guid.Empty;
+            foreach (var label in tasks.AllLabels)
+            {
+                if (ImGui.Selectable(label.Name, labelFilter == label.Id))
+                    labelFilter = label.Id;
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(140);
+        ImGui.Combo("Completed", ref completedFilter, CompletedFilters, CompletedFilters.Length);
+        ImGui.Separator();
+
+        var filtered = tasks.Tasks.Where(t =>
+        {
+            if (repetitionFilter != 0)
+            {
+                var category = t.Repetition is null ? "None" : char.ToUpperInvariant(t.Repetition.Category[0]) + t.Repetition.Category[1..];
+                if (!string.Equals(category, RepetitionFilters[repetitionFilter], StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+
+            if (labelFilter != Guid.Empty && t.LabelId != labelFilter)
+                return false;
+
+            var completed = tasks.GetLastCompleted(t) is not null;
+            return completedFilter switch
+            {
+                1 => completed,
+                2 => !completed,
+                _ => true,
+            };
+        }).OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        if (filtered.Count == 0)
+            ImGui.TextColored(Theme.Dim, "No tasks.");
+
+        foreach (var task in filtered)
+            DrawTaskRow(task, withState: false);
+    }
+
+    // ---- Labels -------------------------------------------------------------------------------
+
+    private void DrawLabels()
+    {
+        ImGui.SetNextItemWidth(200);
+        ImGui.InputText("##newlabel", ref newLabelName, 32);
+        ImGui.SameLine();
+        ImGui.BeginDisabled(string.IsNullOrWhiteSpace(newLabelName));
+        if (ImGui.Button("Add label"))
+        {
+            tasks.AddLabel(newLabelName);
+            newLabelName = string.Empty;
+        }
+
+        ImGui.EndDisabled();
+        ImGui.Separator();
+
+        foreach (var label in tasks.AllLabels.ToList())
+        {
+            ImGui.PushID(label.Id.ToString());
+            if (label.IsPreset)
+            {
+                ImGui.TextColored(Theme.Dim, $"{label.Name} (preset)");
+            }
+            else
+            {
+                var name = label.Name;
+                ImGui.SetNextItemWidth(200);
+                if (ImGui.InputText("##name", ref name, 32) && !string.IsNullOrWhiteSpace(name))
+                {
+                    label.Name = name.Trim();
+                    tasks.Save();
+                }
+
+                ImGui.SameLine();
+                if (ImGui.Button("Delete"))
+                    tasks.RemoveLabel(label);
+            }
+
+            ImGui.PopID();
+        }
+    }
+
+    // ---- Settings -----------------------------------------------------------------------------
+
+    private void DrawSettings()
+    {
+        var config = plugin.Configuration;
+        var show = config.ShowDtrEntry;
+        if (ImGui.Checkbox("Show status bar entry", ref show))
+        {
+            config.ShowDtrEntry = show;
+            config.Save();
+            plugin.UpdateDtr();
+        }
     }
 }

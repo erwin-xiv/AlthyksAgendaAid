@@ -1,0 +1,11 @@
+using System.Numerics;
+
+namespace AlthyksAgendaAid.Windows;
+
+internal static class Theme
+{
+    public static readonly Vector4 Red = new(1f, 0.35f, 0.35f, 1f);
+    public static readonly Vector4 Green = new(0.4f, 0.85f, 0.4f, 1f);
+    public static readonly Vector4 Yellow = new(1f, 0.85f, 0.3f, 1f);
+    public static readonly Vector4 Dim = new(0.65f, 0.65f, 0.65f, 1f);
+}

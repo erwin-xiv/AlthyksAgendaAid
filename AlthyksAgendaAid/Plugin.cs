@@ -1,3 +1,4 @@
+using AlthyksAgendaAid.Services;
 using AlthyksAgendaAid.Windows;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
@@ -17,26 +18,37 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
+    [PluginService] internal static IClientState ClientState { get; private set; } = null!;
+    [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
+    [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
+    [PluginService] internal static IFramework Framework { get; private set; } = null!;
 
     public Configuration Configuration { get; }
 
     public readonly WindowSystem WindowSystem = new("AlthyksAgendaAid");
+    private readonly TaskService tasks;
+    private readonly DtrService dtr;
     private MainWindow MainWindow { get; }
-    private ConfigWindow ConfigWindow { get; }
+    private NewTaskWindow NewTaskWindow { get; }
+
+    private bool resetPending;
+    private long lastDtrUpdate;
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        MainWindow = new MainWindow(this);
-        ConfigWindow = new ConfigWindow(this);
-
+        tasks = new TaskService(Configuration);
+        NewTaskWindow = new NewTaskWindow(tasks);
+        MainWindow = new MainWindow(this, tasks, NewTaskWindow.Show);
+        WindowSystem.AddWindow(NewTaskWindow);
         WindowSystem.AddWindow(MainWindow);
-        WindowSystem.AddWindow(ConfigWindow);
+
+        dtr = new DtrService(Configuration, tasks, ToggleMainUi);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = $"Open the {DisplayName} main window. Use \"{CommandName} config\" to open the settings.",
+            HelpMessage = $"Toggle the {DisplayName} main window. Use \"{CommandName} config\" to open the settings.",
         });
         CommandManager.AddHandler(CommandAlias, new CommandInfo(OnCommand)
         {
@@ -45,22 +57,45 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
-        PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
+        PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
+        ClientState.Login += OnLogin;
+        Framework.Update += OnFrameworkUpdate;
     }
 
     public void Dispose()
     {
+        Framework.Update -= OnFrameworkUpdate;
+        ClientState.Login -= OnLogin;
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
-        PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
+        PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
 
         WindowSystem.RemoveAllWindows();
-
         MainWindow.Dispose();
-        ConfigWindow.Dispose();
+        NewTaskWindow.Dispose();
+        dtr.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
         CommandManager.RemoveHandler(CommandAlias);
+    }
+
+    // The player data is not necessarily loaded at the moment of the login event.
+    private void OnLogin() => resetPending = true;
+
+    private void OnFrameworkUpdate(IFramework framework)
+    {
+        if (resetPending && tasks.IsLoggedIn)
+        {
+            resetPending = false;
+            tasks.ResetRepeatingTasks();
+        }
+
+        var now = System.Environment.TickCount64;
+        if (now - lastDtrUpdate >= 1000)
+        {
+            lastDtrUpdate = now;
+            dtr.Update();
+        }
     }
 
     private void OnCommand(string command, string args)
@@ -69,7 +104,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             case "config":
             case "settings":
-                ToggleConfigUi();
+                OpenSettings();
                 break;
             default:
                 ToggleMainUi();
@@ -77,6 +112,8 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    public void UpdateDtr() => dtr.Update();
+
     public void ToggleMainUi() => MainWindow.Toggle();
-    public void ToggleConfigUi() => ConfigWindow.Toggle();
+    public void OpenSettings() => MainWindow.Show(Section.Settings);
 }
