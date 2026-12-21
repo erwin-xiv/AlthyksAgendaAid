@@ -347,7 +347,8 @@ public class MainWindow : Window, IDisposable
             parts.Add($"repeats {pattern.Describe()}");
         if (task.DueDate is { } dueDate && !due)
             parts.Add($"due {dueDate:yyyy-MM-dd}");
-        parts.Add($"last done: {TaskService.DescribeLastCompleted(tasks.GetLastCompleted(task))}");
+        var completed = TaskService.DescribeLastCompleted(tasks.GetLastCompleted(task));
+        parts.Add(state == TaskState.Done ? $"completed: {completed}" : $"last done: {completed}");
         ImGui.TextColored(Theme.Dim, string.Join("  |  ", parts));
         ImGui.Unindent();
 
