@@ -98,7 +98,7 @@ public sealed class Plugin : IDalamudPlugin
                 OpenSettings();
                 break;
             default:
-                ToggleMainUi();
+                ToggleMainUiOnOverview();
                 break;
         }
     }
@@ -106,5 +106,15 @@ public sealed class Plugin : IDalamudPlugin
     public void UpdateDtr() => dtr.Update();
 
     public void ToggleMainUi() => MainWindow.Toggle();
+
+    /// <summary>Hides the main window, or shows it on the overview section.</summary>
+    public void ToggleMainUiOnOverview()
+    {
+        if (MainWindow.IsOpen)
+            MainWindow.IsOpen = false;
+        else
+            MainWindow.Show(Section.Overview);
+    }
+
     public void OpenSettings() => MainWindow.Show(Section.Settings);
 }
