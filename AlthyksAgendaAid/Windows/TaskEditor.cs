@@ -12,6 +12,8 @@ public class TaskEditor
 {
     private const string DateFormat = "yyyy-MM-dd";
     private static readonly string[] UnitNames = ["day(s)", "week(s)", "month(s)"];
+    private static readonly string[] DayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    private static readonly string[] WeekNames = ["1st", "2nd", "3rd", "4th", "last"];
 
     private readonly TaskService tasks;
     private readonly TaskItem? existing;
@@ -26,6 +28,9 @@ public class TaskEditor
     private int interval;
     private bool hasEnd;
     private string endText;
+    private string timeText;
+    private int dayOfWeek;
+    private int weekOfMonth;
 
     public TaskEditor(TaskService tasks, TaskItem? existing)
     {
@@ -41,6 +46,9 @@ public class TaskEditor
         unit = (int)(existing?.Repetition?.Unit ?? RepeatUnit.Days);
         interval = existing?.Repetition?.Interval ?? 1;
         hasEnd = existing?.Repetition?.EndDate is not null;
+        timeText = FormatTime(existing?.Repetition?.TimeOfDay ?? RepetitionPattern.DefaultTime((RepeatUnit)unit));
+        dayOfWeek = ToIndex(existing?.Repetition?.DayOfWeek ?? RepetitionPattern.DefaultDayOfWeek);
+        weekOfMonth = (existing?.Repetition?.WeekOfMonth ?? 1) - 1;
         endText = (existing?.Repetition?.EndDate ?? DateTime.Today.AddMonths(1))
             .ToString(DateFormat, CultureInfo.InvariantCulture);
     }
@@ -87,6 +95,7 @@ public class TaskEditor
 
         ImGui.Checkbox("Repeat", ref repeats);
         var endValid = true;
+        var timeValid = true;
         if (repeats)
         {
             ImGui.Text("Every");
@@ -96,7 +105,45 @@ public class TaskEditor
             interval = Math.Clamp(interval, 1, 999);
             ImGui.SameLine();
             ImGui.SetNextItemWidth(100);
-            ImGui.Combo("##unit", ref unit, UnitNames, UnitNames.Length);
+            var previousUnit = unit;
+            if (ImGui.Combo("##unit", ref unit, UnitNames, UnitNames.Length) && unit != previousUnit)
+            {
+                // Switching the unit applies that unit's default time and day.
+                timeText = FormatTime(RepetitionPattern.DefaultTime((RepeatUnit)unit));
+                dayOfWeek = ToIndex(RepetitionPattern.DefaultDayOfWeek);
+            }
+
+            // Week patterns: day of week; month patterns: nth day of week. Every pattern needs a time.
+            if (unit == (int)RepeatUnit.Months)
+            {
+                ImGui.Text("On the");
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(70);
+                ImGui.Combo("##nth", ref weekOfMonth, WeekNames, WeekNames.Length);
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(110);
+                ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
+                ImGui.SameLine();
+                ImGui.Text("of the month");
+            }
+            else if (unit == (int)RepeatUnit.Weeks)
+            {
+                ImGui.Text("On");
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(110);
+                ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
+            }
+
+            ImGui.Text("At (UTC)");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(60);
+            ImGui.InputText("##time", ref timeText, 5);
+            timeValid = TryParseTime(timeText, out _);
+            if (!timeValid)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Theme.Red, "expected HH:mm");
+            }
 
             ImGui.Checkbox("End date", ref hasEnd);
             if (hasEnd)
@@ -115,7 +162,7 @@ public class TaskEditor
 
         ImGui.Separator();
 
-        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid;
+        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid;
         ImGui.BeginDisabled(!canSave);
         if (ImGui.Button("Save"))
         {
@@ -158,6 +205,9 @@ public class TaskEditor
             {
                 Unit = (RepeatUnit)unit,
                 Interval = interval,
+                TimeOfDay = TryParseTime(timeText, out var time) ? time : RepetitionPattern.DefaultTime((RepeatUnit)unit),
+                DayOfWeek = FromIndex(dayOfWeek),
+                WeekOfMonth = weekOfMonth + 1,
                 EndDate = hasEnd && TryParseDate(endText, out var end) ? end : null,
             };
 
@@ -166,4 +216,14 @@ public class TaskEditor
 
     private static bool TryParseDate(string text, out DateTime date) =>
         DateTime.TryParseExact(text.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    private static bool TryParseTime(string text, out TimeSpan time) =>
+        TimeSpan.TryParseExact(text.Trim(), @"h\:mm", CultureInfo.InvariantCulture, out time)
+        && time < TimeSpan.FromHours(24);
+
+    private static string FormatTime(TimeSpan time) => $"{time.Hours:00}:{time.Minutes:00}";
+
+    // The day combo starts on Monday, System.DayOfWeek on Sunday.
+    private static int ToIndex(DayOfWeek day) => ((int)day + 6) % 7;
+    private static DayOfWeek FromIndex(int index) => (DayOfWeek)((index + 1) % 7);
 }

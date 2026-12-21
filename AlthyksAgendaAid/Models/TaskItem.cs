@@ -24,25 +24,63 @@ public class RepetitionPattern
     public int Interval { get; set; } = 1;
     public DateTime? EndDate { get; set; }
 
+    /// <summary>Time of day in UTC; required for every unit.</summary>
+    public TimeSpan TimeOfDay { get; set; } = DefaultTime(RepeatUnit.Days);
+
+    /// <summary>Day of the week; used by week (every n weeks on...) and month (nth ... of the month) patterns.</summary>
+    public DayOfWeek DayOfWeek { get; set; } = DefaultDayOfWeek;
+
+    /// <summary>For month patterns: which weekday of the month, 1-4, or 5 for the last one.</summary>
+    public int WeekOfMonth { get; set; } = 1;
+
+    public static readonly DayOfWeek DefaultDayOfWeek = DayOfWeek.Tuesday;
+
+    /// <summary>Default UTC time: 08:00 for weekly patterns, 15:00 otherwise.</summary>
+    public static TimeSpan DefaultTime(RepeatUnit unit) =>
+        unit == RepeatUnit.Weeks ? new TimeSpan(8, 0, 0) : new TimeSpan(15, 0, 0);
+
     public bool IsActive(DateTime nowLocal) => EndDate is not { } end || nowLocal.Date <= end.Date;
 
-    public string Describe()
+    /// <summary>Basic cadence without time details, e.g. "daily" or "every 3 weeks".</summary>
+    public string Category
     {
-        var n = Math.Max(1, Interval);
-        if (n == 1)
+        get
         {
-            return Unit switch
+            var n = Math.Max(1, Interval);
+            if (n == 1)
             {
-                RepeatUnit.Days => "daily",
-                RepeatUnit.Weeks => "weekly",
-                _ => "monthly",
-            };
-        }
+                return Unit switch
+                {
+                    RepeatUnit.Days => "daily",
+                    RepeatUnit.Weeks => "weekly",
+                    _ => "monthly",
+                };
+            }
 
-        return $"every {n} {Unit.ToString().ToLowerInvariant()}";
+            return $"every {n} {Unit.ToString().ToLowerInvariant()}";
+        }
     }
 
-    public string Category => Interval <= 1 ? Describe() : "custom";
+    /// <summary>Cadence including the time details, e.g. "weekly on Monday at 08:00".</summary>
+    public string Describe()
+    {
+        var time = $"{(int)TimeOfDay.TotalHours % 24:00}:{TimeOfDay.Minutes:00}";
+        return Unit switch
+        {
+            RepeatUnit.Days => $"{Category} at {time} UTC",
+            RepeatUnit.Weeks => $"{Category} on {DayOfWeek} at {time} UTC",
+            _ => $"{Category} on the {OrdinalWeek(WeekOfMonth)} {DayOfWeek} at {time} UTC",
+        };
+    }
+
+    public static string OrdinalWeek(int week) => week switch
+    {
+        1 => "1st",
+        2 => "2nd",
+        3 => "3rd",
+        4 => "4th",
+        _ => "last",
+    };
 }
 
 [Serializable]
