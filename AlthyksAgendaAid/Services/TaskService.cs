@@ -257,15 +257,10 @@ public class TaskService
         return new TaskCounts(open, done, due, todo, inProgress);
     }
 
-    /// <summary>Due first, then In Progress, Open, Done; then by title.</summary>
+    /// <summary>Due first, then unfinished (Open and In Progress alike) before Done; then by title.</summary>
     public IEnumerable<TaskItem> GetOverviewOrder(IEnumerable<TaskItem> tasks) => tasks
         .OrderBy(t => IsDue(t) ? 0 : 1)
-        .ThenBy(t => GetState(t) switch
-        {
-            TaskState.InProgress => 0,
-            TaskState.Open => 1,
-            _ => 2,
-        })
+        .ThenBy(t => GetState(t) == TaskState.Done ? 1 : 0)
         .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase);
 
     public static string DescribeLastCompleted(DateTime? utc)
