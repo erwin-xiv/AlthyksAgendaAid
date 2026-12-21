@@ -170,6 +170,7 @@ public class TaskItem
     public ulong? OwnerCharacterId { get; set; }
 }
 
+
 /// <summary>Per-character progress of a single task.</summary>
 [Serializable]
 public class TaskProgress
@@ -178,6 +179,9 @@ public class TaskProgress
 
     /// <summary>UTC timestamp of the last completion, if any.</summary>
     public DateTime? LastCompleted { get; set; }
+
+    /// <summary>Hidden tasks stay in the Tasks list but are not shown in the overview or counted for this character.</summary>
+    public bool Visible { get; set; } = true;
 }
 
 [Serializable]

@@ -23,10 +23,13 @@ public class TaskService
 
     public bool IsLoggedIn => CurrentCharacter != 0;
 
-    /// <summary>Tasks visible to the current character: all repeating ones plus its own one-time tasks.</summary>
-    public IEnumerable<TaskItem> Tasks => configuration.Tasks.Where(IsVisible);
+    /// <summary>Tasks available to the current character: all repeating ones plus its own one-time tasks.</summary>
+    public IEnumerable<TaskItem> Tasks => configuration.Tasks.Where(IsAvailable);
 
-    public static bool IsVisible(TaskItem task) =>
+    /// <summary>Available tasks that are also visible for the current character: these are listed in the overview and counted.</summary>
+    public IEnumerable<TaskItem> TrackedTasks => Tasks.Where(GetVisible);
+
+    public static bool IsAvailable(TaskItem task) =>
         task.Repetition is not null || task.OwnerCharacterId is null || task.OwnerCharacterId == CurrentCharacter;
 
     /// <summary>Repeating tasks are shared; tasks without repetition belong to the current character.</summary>
@@ -149,6 +152,18 @@ public class TaskService
         _ => TaskState.Open,
     });
 
+    public bool GetVisible(TaskItem task) => GetProgress(task)?.Visible ?? true;
+
+    public void SetVisible(TaskItem task, bool visible)
+    {
+        var progress = GetProgress(task, create: true);
+        if (progress is null || progress.Visible == visible)
+            return;
+
+        progress.Visible = visible;
+        configuration.Save();
+    }
+
     public DateTime? GetLastCompleted(TaskItem task) => GetProgress(task)?.LastCompleted;
 
     /// <summary>A task is due once its due date has been reached and it is not done.</summary>
@@ -190,7 +205,7 @@ public class TaskService
     public TaskCounts GetCounts()
     {
         int open = 0, done = 0, due = 0, todo = 0, inProgress = 0;
-        foreach (var task in Tasks)
+        foreach (var task in TrackedTasks)
         {
             var state = GetState(task);
             if (state == TaskState.Done)

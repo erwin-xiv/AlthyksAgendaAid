@@ -21,6 +21,7 @@ public class TaskEditor
     private string title;
     private string description;
     private Guid labelId;
+    private bool isVisible;
     private bool hasDue;
     private string dueText;
     private bool repeats;
@@ -40,6 +41,7 @@ public class TaskEditor
         title = existing?.Title ?? string.Empty;
         description = existing?.Description ?? string.Empty;
         labelId = existing?.LabelId ?? TaskLabel.NoneId;
+        isVisible = existing is null || tasks.GetVisible(existing);
         hasDue = existing?.DueDate is not null;
         dueText = (existing?.DueDate ?? DateTime.Today).ToString(DateFormat, CultureInfo.InvariantCulture);
         repeats = existing?.Repetition is not null;
@@ -79,6 +81,10 @@ public class TaskEditor
 
             ImGui.EndCombo();
         }
+
+        ImGui.BeginDisabled(!tasks.IsLoggedIn);
+        ImGui.Checkbox("Visible for this character (shown in the overview and counted)", ref isVisible);
+        ImGui.EndDisabled();
 
         ImGui.Checkbox("Due date", ref hasDue);
         var dueValid = true;
@@ -227,6 +233,8 @@ public class TaskEditor
             };
 
         tasks.UpdateOwnership(task);
+        if (tasks.IsLoggedIn)
+            tasks.SetVisible(task, isVisible);
         tasks.Save();
     }
 

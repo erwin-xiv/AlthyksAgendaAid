@@ -165,7 +165,7 @@ public class MainWindow : Window, IDisposable
         LabelFirstLabelCombo("Label", "##ovLabel", 110, ref overviewLabelFilter);
         ImGui.Separator();
 
-        var visible = tasks.Tasks.Where(t =>
+        var visible = tasks.TrackedTasks.Where(t =>
             (overviewStateFilter == 0 || (int)tasks.GetState(t) == overviewStateFilter - 1)
             && (overviewLabelFilter == Guid.Empty || t.LabelId == overviewLabelFilter)
             && MatchesRepetition(t, overviewRepetitionFilter));
@@ -257,10 +257,25 @@ public class MainWindow : Window, IDisposable
         else
             ImGui.TextUnformatted(title);
 
-        var editLabel = "Edit";
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(editLabel).X - ImGui.GetStyle().FramePadding.X * 2);
-        if (ImGui.Button(editLabel))
+        // Visibility toggle and edit button, right-aligned.
+        var buttonSize = new Vector2(ImGui.GetFrameHeight());
+        ImGui.SameLine(ImGui.GetContentRegionMax().X - buttonSize.X * 2 - ImGui.GetStyle().ItemSpacing.X);
+        // Visibility is stored per character, so it can only change while logged in.
+        ImGui.BeginDisabled(!tasks.IsLoggedIn);
+        if (ImGuiComponents.IconButton("##visible", tasks.GetVisible(task) ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash, null, null, null, buttonSize))
+        {
+            tasks.SetVisible(task, !tasks.GetVisible(task));
+        }
+
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(tasks.GetVisible(task) ? "task is visible" : "task is hidden");
+
+        ImGui.SameLine();
+        if (ImGuiComponents.IconButton("##edit", FontAwesomeIcon.Cog, null, null, null, buttonSize))
             openEditor(task);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Edit");
 
         ImGui.Indent();
         if (!string.IsNullOrWhiteSpace(task.Description))
