@@ -24,6 +24,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Whether the main window was visible when the plugin was last unloaded.</summary>
     public bool MainWindowOpen { get; set; }
 
+    /// <summary>Minimalized display mode: the main window shows nothing but the overview task list.</summary>
+    public bool Minimized { get; set; }
+
     public void Save()
     {
         Plugin.PluginInterface.SavePluginConfig(this);

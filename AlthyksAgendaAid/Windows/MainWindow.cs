@@ -30,6 +30,7 @@ public class MainWindow : Window, IDisposable
     private readonly Plugin plugin;
     private readonly TaskService tasks;
     private readonly Action<TaskItem?> openEditor;
+    private readonly TitleBarButton modeButton;
 
     private Section section = Section.Overview;
 
@@ -61,6 +62,15 @@ public class MainWindow : Window, IDisposable
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
 
+        modeButton = new TitleBarButton
+        {
+            Icon = FontAwesomeIcon.WindowMinimize,
+            Click = _ => ToggleMinimized(),
+            ShowTooltip = () => ImGui.SetTooltip(minimized ? "Switch to maximalized view" : "Switch to minimalized view"),
+        };
+        TitleBarButtons.Add(modeButton);
+        ApplyDisplayMode();
+
         IsOpen = plugin.Configuration.MainWindowOpen;
     }
 
@@ -72,6 +82,11 @@ public class MainWindow : Window, IDisposable
     public void Show(Section target)
     {
         section = target;
+
+        // The minimalized view only has the overview, so opening any other section leaves it.
+        if (minimized && target != Section.Overview)
+            ToggleMinimized();
+
         IsOpen = true;
     }
 
@@ -87,8 +102,34 @@ public class MainWindow : Window, IDisposable
         plugin.Configuration.Save();
     }
 
+    private bool minimized => plugin.Configuration.Minimized;
+
+    private void ToggleMinimized()
+    {
+        plugin.Configuration.Minimized = !plugin.Configuration.Minimized;
+        plugin.Configuration.Save();
+        ApplyDisplayMode();
+    }
+
+    /// <summary>Updates the title bar button and the size limits to match the current display mode.</summary>
+    private void ApplyDisplayMode()
+    {
+        modeButton.Icon = minimized ? FontAwesomeIcon.WindowMaximize : FontAwesomeIcon.WindowMinimize;
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = minimized ? new Vector2(200, 80) : new Vector2(420, 250),
+            MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
+        };
+    }
+
     public override void Draw()
     {
+        if (minimized)
+        {
+            DrawOverview();
+            return;
+        }
+
         DrawSidebar();
         ImGui.SameLine();
 
@@ -148,13 +189,24 @@ public class MainWindow : Window, IDisposable
 
     private void DrawOverview()
     {
-        if (ImGui.Button("New task"))
-            openEditor(null);
-        ImGui.Separator();
+        if (!minimized)
+        {
+            if (ImGui.Button("New task"))
+                openEditor(null);
+            ImGui.Separator();
+        }
 
         if (!tasks.IsLoggedIn)
         {
             ImGui.TextUnformatted("waiting ...");
+            return;
+        }
+
+        // The minimalized view is the plain task list: no filters, no visibility toggle or edit buttons.
+        if (minimized)
+        {
+            foreach (var task in tasks.GetOverviewOrder(tasks.TrackedTasks).ToList())
+                DrawTaskRow(task, withState: true, showButtons: false);
             return;
         }
 
@@ -173,7 +225,6 @@ public class MainWindow : Window, IDisposable
         foreach (var task in tasks.GetOverviewOrder(visible).ToList())
             DrawTaskRow(task, withState: true);
     }
-
     /// <summary>Selectbox with its label drawn in front of it.</summary>
     private static bool LabelFirstCombo(string label, string id, float width, ref int index, string[] items)
     {
@@ -226,7 +277,7 @@ public class MainWindow : Window, IDisposable
         return string.Equals(category, RepetitionFilters[filterIndex], StringComparison.OrdinalIgnoreCase);
     }
 
-    private void DrawTaskRow(TaskItem task, bool withState)
+    private void DrawTaskRow(TaskItem task, bool withState, bool showButtons = true)
     {
         ImGui.PushID(task.Id.ToString());
 
@@ -257,25 +308,28 @@ public class MainWindow : Window, IDisposable
         else
             ImGui.TextUnformatted(title);
 
-        // Visibility toggle and edit button, right-aligned.
-        var buttonSize = new Vector2(ImGui.GetFrameHeight());
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - buttonSize.X * 2 - ImGui.GetStyle().ItemSpacing.X);
-        // Visibility is stored per character, so it can only change while logged in.
-        ImGui.BeginDisabled(!tasks.IsLoggedIn);
-        if (ImGuiComponents.IconButton("##visible", tasks.GetVisible(task) ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash, null, null, null, buttonSize))
+        if (showButtons)
         {
-            tasks.SetVisible(task, !tasks.GetVisible(task));
+            // Visibility toggle and edit button, right-aligned.
+            var buttonSize = new Vector2(ImGui.GetFrameHeight());
+            ImGui.SameLine(ImGui.GetContentRegionMax().X - buttonSize.X * 2 - ImGui.GetStyle().ItemSpacing.X);
+            // Visibility is stored per character, so it can only change while logged in.
+            ImGui.BeginDisabled(!tasks.IsLoggedIn);
+            if (ImGuiComponents.IconButton("##visible", tasks.GetVisible(task) ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash, null, null, null, buttonSize))
+            {
+                tasks.SetVisible(task, !tasks.GetVisible(task));
+            }
+
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(tasks.GetVisible(task) ? "task is visible" : "task is hidden");
+
+            ImGui.SameLine();
+            if (ImGuiComponents.IconButton("##edit", FontAwesomeIcon.Cog, null, null, null, buttonSize))
+                openEditor(task);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Edit");
         }
-
-        ImGui.EndDisabled();
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(tasks.GetVisible(task) ? "task is visible" : "task is hidden");
-
-        ImGui.SameLine();
-        if (ImGuiComponents.IconButton("##edit", FontAwesomeIcon.Cog, null, null, null, buttonSize))
-            openEditor(task);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Edit");
 
         ImGui.Indent();
         if (!string.IsNullOrWhiteSpace(task.Description))
