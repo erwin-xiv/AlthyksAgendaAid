@@ -13,6 +13,12 @@ public sealed class DtrService : IDisposable
     private const ushort RedColor = 17;
     private const ushort YellowColor = 25;
 
+    // Game glyphs (private use area of the FFXIV font).
+    private const string OpenPrefix = "\ue05c";
+    private const string DonePrefix = "\ue05b";
+    private const string InProgressOpen = "\ue040";
+    private const string InProgressClose = "\ue041";
+
     private readonly Configuration configuration;
     private readonly TaskService tasks;
     private readonly IDtrBarEntry entry;
@@ -38,18 +44,18 @@ public sealed class DtrService : IDisposable
         var builder = new SeStringBuilder();
 
         if (counts.Due > 0)
-            builder.AddUiForeground($"O: {counts.Open} ({counts.Due}!)", RedColor);
+            builder.AddUiForeground($"{OpenPrefix} {counts.Open} ({counts.Due})", RedColor);
         else
-            builder.AddText($"O: {counts.Open}");
+            builder.AddText($"{OpenPrefix} {counts.Open}");
 
         builder.AddText(" ");
         if (counts.InProgress > 0)
         {
-            builder.AddUiForeground($"IP: {counts.InProgress}", YellowColor);
+            builder.AddUiForeground($"{InProgressOpen} {counts.InProgress} {InProgressClose}", YellowColor);
             builder.AddText(" ");
         }
 
-        builder.AddUiForeground($"D: {counts.Done}", GreenColor);
+        builder.AddUiForeground($"{DonePrefix} {counts.Done}", GreenColor);
 
         entry.Text = builder.Build();
 
