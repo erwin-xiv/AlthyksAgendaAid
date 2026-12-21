@@ -1,0 +1,179 @@
+using System;
+using System.Globalization;
+using Newtonsoft.Json;
+
+namespace AlthyksAgendaAid.Models;
+
+/// <summary>
+/// JSON interchange format for tasks (clipboard export/import). It carries only what is needed to recreate an
+/// identical task: no id, owner or per-character progress, and only the repetition fields that apply.
+/// </summary>
+public static class TaskExchange
+{
+    private const string DateFormat = "yyyy-MM-dd";
+
+    private static readonly JsonSerializerSettings Settings = new()
+    {
+        TypeNameHandling = TypeNameHandling.None,
+        NullValueHandling = NullValueHandling.Ignore,
+        Formatting = Formatting.None,
+    };
+
+    private sealed class TaskDto
+    {
+        [JsonProperty("title")] public string? Title { get; set; }
+        [JsonProperty("description")] public string? Description { get; set; }
+        [JsonProperty("label")] public string? Label { get; set; }
+        [JsonProperty("due")] public string? Due { get; set; }
+        [JsonProperty("repeat")] public RepeatDto? Repeat { get; set; }
+    }
+
+    private sealed class RepeatDto
+    {
+        [JsonProperty("unit")] public string? Unit { get; set; }
+        [JsonProperty("every")] public int Every { get; set; } = 1;
+        [JsonProperty("time")] public string? Time { get; set; }
+        [JsonProperty("day")] public string? Day { get; set; }
+        [JsonProperty("week")] public int? Week { get; set; }
+        [JsonProperty("end")] public string? End { get; set; }
+    }
+
+    public static string ToJson(TaskItem task, string? labelName)
+    {
+        var dto = new TaskDto
+        {
+            Title = task.Title,
+            Description = string.IsNullOrWhiteSpace(task.Description) ? null : task.Description,
+            Label = labelName,
+            Due = task.DueDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
+        };
+
+        if (task.Repetition is { } r)
+        {
+            dto.Repeat = new RepeatDto
+            {
+                Unit = r.Unit.ToString().ToLowerInvariant(),
+                Every = r.Interval,
+                Time = $"{r.TimeOfDay.Hours:00}:{r.TimeOfDay.Minutes:00}",
+                Day = r.Unit == RepeatUnit.Days ? null : r.DayOfWeek.ToString(),
+                Week = r.Unit == RepeatUnit.Months ? r.WeekOfMonth : null,
+                End = r.EndDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
+            };
+        }
+
+        return JsonConvert.SerializeObject(dto, Settings);
+    }
+
+    /// <summary>Parses clipboard text; the label comes back by name and has to be resolved by the caller.</summary>
+    public static bool TryParse(string? json, out TaskItem task, out string? labelName, out string error)
+    {
+        task = new TaskItem();
+        labelName = null;
+        error = string.Empty;
+
+        TaskDto? dto;
+        try
+        {
+            dto = string.IsNullOrWhiteSpace(json) ? null : JsonConvert.DeserializeObject<TaskDto>(json, Settings);
+        }
+        catch (JsonException)
+        {
+            dto = null;
+        }
+
+        if (dto is null || string.IsNullOrWhiteSpace(dto.Title))
+        {
+            error = "The clipboard does not contain a task.";
+            return false;
+        }
+
+        task.Title = dto.Title.Trim();
+        task.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description;
+        labelName = string.IsNullOrWhiteSpace(dto.Label) ? null : dto.Label.Trim();
+
+        if (dto.Due is not null)
+        {
+            if (!TryParseDate(dto.Due, out var due))
+            {
+                error = $"Invalid due date \"{dto.Due}\".";
+                return false;
+            }
+
+            task.DueDate = due;
+        }
+
+        if (dto.Repeat is { } r)
+        {
+            if (!Enum.TryParse<RepeatUnit>(r.Unit, true, out var unit) || !Enum.IsDefined(unit))
+            {
+                error = $"Invalid repetition unit \"{r.Unit}\".";
+                return false;
+            }
+
+            if (r.Every is < 1 or > 999)
+            {
+                error = "Invalid repetition interval.";
+                return false;
+            }
+
+            var pattern = new RepetitionPattern
+            {
+                Unit = unit,
+                Interval = r.Every,
+                TimeOfDay = RepetitionPattern.DefaultTime(unit),
+            };
+
+            if (r.Time is not null)
+            {
+                if (!TimeSpan.TryParseExact(r.Time.Trim(), @"h\:mm", CultureInfo.InvariantCulture, out var time)
+                    || time >= TimeSpan.FromHours(24))
+                {
+                    error = $"Invalid repetition time \"{r.Time}\".";
+                    return false;
+                }
+
+                pattern.TimeOfDay = time;
+            }
+
+            if (unit != RepeatUnit.Days && r.Day is not null)
+            {
+                if (!Enum.TryParse<DayOfWeek>(r.Day, true, out var day) || !Enum.IsDefined(day))
+                {
+                    error = $"Invalid day of week \"{r.Day}\".";
+                    return false;
+                }
+
+                pattern.DayOfWeek = day;
+            }
+
+            if (unit == RepeatUnit.Months && r.Week is { } week)
+            {
+                if (week is < 1 or > 5)
+                {
+                    error = "Invalid week of the month.";
+                    return false;
+                }
+
+                pattern.WeekOfMonth = week;
+            }
+
+            if (r.End is not null)
+            {
+                if (!TryParseDate(r.End, out var end))
+                {
+                    error = $"Invalid end date \"{r.End}\".";
+                    return false;
+                }
+
+                pattern.EndDate = end;
+            }
+
+            task.Repetition = pattern;
+        }
+
+        return true;
+    }
+
+    private static bool TryParseDate(string text, out DateTime date) =>
+        DateTime.TryParseExact(text.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+}
