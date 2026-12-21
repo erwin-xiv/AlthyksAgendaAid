@@ -169,6 +169,9 @@ public class TaskItem
     /// characters and have none. Tasks without repetition and without owner predate this rule and stay visible.
     /// </summary>
     public ulong? OwnerCharacterId { get; set; }
+
+    /// <summary>Revision of the preset definition this task was last synchronised with; 0 for normal tasks.</summary>
+    public int PresetRevision { get; set; }
 }
 
 
@@ -192,6 +195,8 @@ public class TaskLabel
     public static readonly Guid DutyId = new("00000000-0000-0000-0000-000000000002");
     public static readonly Guid GatheringId = new("00000000-0000-0000-0000-000000000003");
     public static readonly Guid EventId = new("00000000-0000-0000-0000-000000000004");
+    public static readonly Guid CraftingId = new("00000000-0000-0000-0000-000000000005");
+    public static readonly Guid GoldSaucerId = new("00000000-0000-0000-0000-000000000006");
 
     public static readonly TaskLabel[] Presets =
     [
@@ -199,6 +204,8 @@ public class TaskLabel
         new() { Id = DutyId, Name = "Duty", IsPreset = true },
         new() { Id = GatheringId, Name = "Gathering", IsPreset = true },
         new() { Id = EventId, Name = "Event", IsPreset = true },
+        new() { Id = CraftingId, Name = "Crafting", IsPreset = true },
+        new() { Id = GoldSaucerId, Name = "Gold Saucer", IsPreset = true },
     ];
 
     public Guid Id { get; init; } = Guid.NewGuid();

@@ -41,6 +41,38 @@ public class TaskService
             task.OwnerCharacterId = CurrentCharacter;
     }
 
+    /// <summary>
+    /// Adds the preset tasks that are missing and refreshes those whose definition has a newer revision.
+    /// Presets of the same revision are left alone, so changes the user made to them survive restarts.
+    /// </summary>
+    public void SyncPresetTasks()
+    {
+        var changed = false;
+        foreach (var definition in PresetTasks.All)
+        {
+            var task = configuration.Tasks.FirstOrDefault(t => t.Id == definition.Id);
+            if (task is null)
+            {
+                task = new TaskItem { Id = definition.Id };
+                configuration.Tasks.Add(task);
+            }
+            else if (task.PresetRevision >= PresetTasks.Revision)
+            {
+                continue;
+            }
+
+            task.Title = definition.Title;
+            task.LabelIds = definition.Labels.ToList();
+            task.Repetition = definition.Repetition;
+            task.OwnerCharacterId = null;
+            task.PresetRevision = PresetTasks.Revision;
+            changed = true;
+        }
+
+        if (changed)
+            configuration.Save();
+    }
+
     /// <summary>Deletes finished tasks without repetition (meant for the plugin launch).</summary>
     public int PurgeFinishedOneTimeTasks()
     {

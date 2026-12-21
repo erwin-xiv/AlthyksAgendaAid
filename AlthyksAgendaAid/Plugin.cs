@@ -38,6 +38,7 @@ public sealed class Plugin : IDalamudPlugin
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
         tasks = new TaskService(Configuration);
+        tasks.SyncPresetTasks();
         tasks.PurgeFinishedOneTimeTasks();
         TaskEditorWindow = new TaskEditorWindow(tasks);
         MainWindow = new MainWindow(this, tasks, TaskEditorWindow.Show);

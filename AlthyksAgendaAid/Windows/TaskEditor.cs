@@ -256,14 +256,19 @@ public class TaskEditor
         if (needsCharacter)
             ImGui.TextColored(Theme.Red, "Log in to a character to save a task without repetition.");
 
-        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid && !needsCharacter;
+        // Preset tasks are managed by the plugin; changing them needs Control as a safeguard.
+        var presetLocked = existing is not null && PresetTasks.IsPresetId(existing.Id) && !ImGui.GetIO().KeyCtrl;
+
+        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid && !needsCharacter && !presetLocked;
         ImGui.BeginDisabled(!canSave);
         if (ImGui.Button("Save"))
         {
             Apply();
             close = true;
         }
-
+        ImGui.EndDisabled();
+        if (presetLocked && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip("Hold Ctrl to enable saving changes to this preset task");
         ImGui.EndDisabled();
 
         ImGui.SameLine();
@@ -281,13 +286,17 @@ public class TaskEditor
 
             ImGui.SameLine();
             // Deleting is only possible while Control is held.
-            ImGui.BeginDisabled(!ImGui.GetIO().KeyCtrl);
+            // Preset tasks come back with every launch, so they cannot be deleted; hide them instead.
+            var isPreset = PresetTasks.IsPresetId(existing.Id);
+            ImGui.BeginDisabled(isPreset || !ImGui.GetIO().KeyCtrl);
             ImGui.PushStyleColor(ImGuiCol.Text, Theme.Red);
             var delete = ImGui.Button("Delete");
             ImGui.PopStyleColor();
             ImGui.EndDisabled();
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip("Hold Ctrl to enable deleting this task");
+                ImGui.SetTooltip(isPreset
+                    ? "Preset tasks cannot be deleted. Hide them instead."
+                    : "Hold Ctrl to enable deleting this task");
             if (delete)
             {
                 tasks.RemoveTask(existing);
