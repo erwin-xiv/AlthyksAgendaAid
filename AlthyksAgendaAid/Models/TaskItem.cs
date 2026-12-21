@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AlthyksAgendaAid.Models;
 
@@ -24,7 +25,7 @@ public class RepetitionPattern
     public int Interval { get; set; } = 1;
     public DateTime? EndDate { get; set; }
 
-    /// <summary>Time of day in UTC; required for every unit.</summary>
+    /// <summary>Time of day in server time (ST, equal to UTC); required for every unit.</summary>
     public TimeSpan TimeOfDay { get; set; } = DefaultTime(RepeatUnit.Days);
 
     /// <summary>Day of the week; used by week (every n weeks on...) and month (nth ... of the month) patterns.</summary>
@@ -35,7 +36,7 @@ public class RepetitionPattern
 
     public static readonly DayOfWeek DefaultDayOfWeek = DayOfWeek.Tuesday;
 
-    /// <summary>Default UTC time: 08:00 for weekly patterns, 15:00 otherwise.</summary>
+    /// <summary>Default time (ST): 08:00 for weekly patterns, 15:00 otherwise.</summary>
     public static TimeSpan DefaultTime(RepeatUnit unit) =>
         unit == RepeatUnit.Weeks ? new TimeSpan(8, 0, 0) : new TimeSpan(15, 0, 0);
 
@@ -132,9 +133,9 @@ public class RepetitionPattern
         var time = $"{(int)TimeOfDay.TotalHours % 24:00}:{TimeOfDay.Minutes:00}";
         return Unit switch
         {
-            RepeatUnit.Days => $"{Category} at {time} UTC",
-            RepeatUnit.Weeks => $"{Category} on {DayOfWeek} at {time} UTC",
-            _ => $"{Category} on the {OrdinalWeek(WeekOfMonth)} {DayOfWeek} at {time} UTC",
+            RepeatUnit.Days => $"{Category} at {time} ST",
+            RepeatUnit.Weeks => $"{Category} on {DayOfWeek} at {time} ST",
+            _ => $"{Category} on the {OrdinalWeek(WeekOfMonth)} {DayOfWeek} at {time} ST",
         };
     }
 
@@ -157,8 +158,8 @@ public class TaskItem
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
 
-    /// <summary>Id of the assigned label; <see cref="TaskLabel.NoneId"/> means no label.</summary>
-    public Guid LabelId { get; set; } = TaskLabel.NoneId;
+    /// <summary>Ids of the assigned labels; an empty list means the task has no label ("None").</summary>
+    public List<Guid> LabelIds { get; set; } = [];
 
     public DateTime? DueDate { get; set; }
     public RepetitionPattern? Repetition { get; set; }

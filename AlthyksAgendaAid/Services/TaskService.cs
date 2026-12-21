@@ -86,8 +86,8 @@ public class TaskService
             return;
 
         configuration.CustomLabels.Remove(label);
-        foreach (var task in configuration.Tasks.Where(t => t.LabelId == label.Id))
-            task.LabelId = TaskLabel.NoneId;
+        foreach (var task in configuration.Tasks.Where(t => t.LabelIds.Contains(label.Id)))
+            task.LabelIds.Remove(label.Id);
         configuration.Save();
     }
 

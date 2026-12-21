@@ -219,7 +219,7 @@ public class MainWindow : Window, IDisposable
 
         var visible = tasks.TrackedTasks.Where(t =>
             (overviewStateFilter == 0 || (int)tasks.GetState(t) == overviewStateFilter - 1)
-            && (overviewLabelFilter == Guid.Empty || t.LabelId == overviewLabelFilter)
+            && MatchesLabel(t, overviewLabelFilter)
             && MatchesRepetition(t, overviewRepetitionFilter));
 
         foreach (var task in tasks.GetOverviewOrder(visible).ToList())
@@ -265,6 +265,11 @@ public class MainWindow : Window, IDisposable
 
         return changed;
     }
+
+    /// <summary>Guid.Empty matches everything, the "None" label matches tasks without any label.</summary>
+    private static bool MatchesLabel(TaskItem task, Guid filter) =>
+        filter == Guid.Empty
+        || (filter == TaskLabel.NoneId ? task.LabelIds.Count == 0 : task.LabelIds.Contains(filter));
 
     private static bool MatchesRepetition(TaskItem task, int filterIndex)
     {
@@ -336,9 +341,8 @@ public class MainWindow : Window, IDisposable
             ImGui.TextWrapped(task.Description);
 
         var parts = new List<string>();
-        var label = tasks.GetLabel(task.LabelId);
-        if (label.Id != TaskLabel.NoneId)
-            parts.Add($"[{label.Name}]");
+        if (task.LabelIds.Count > 0)
+            parts.Add(string.Join(" ", task.LabelIds.Select(id => $"[{tasks.GetLabel(id).Name}]")));
         if (task.Repetition is { } pattern)
             parts.Add($"repeats {pattern.Describe()}");
         if (task.DueDate is { } dueDate && !due)
@@ -375,7 +379,7 @@ public class MainWindow : Window, IDisposable
                     return false;
             }
 
-            if (labelFilter != Guid.Empty && t.LabelId != labelFilter)
+            if (!MatchesLabel(t, labelFilter))
                 return false;
 
             var completed = tasks.GetLastCompleted(t) is not null;

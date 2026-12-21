@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using AlthyksAgendaAid.Models;
@@ -20,7 +21,7 @@ public class TaskEditor
 
     private string title = string.Empty;
     private string description = string.Empty;
-    private Guid labelId;
+    private List<Guid> labelIds = [];
     private bool isVisible;
     private bool hasDue;
     private string dueText = string.Empty;
@@ -34,8 +35,8 @@ public class TaskEditor
     private int weekOfMonth;
     private string? importError;
 
-    /// <summary>Label name from an import that does not exist yet; it is only created when the task is saved.</summary>
-    private string? pendingLabelName;
+    /// <summary>Label names from an import that do not exist yet; they are only created when the task is saved.</summary>
+    private List<string> pendingLabelNames = [];
 
     public TaskEditor(TaskService tasks, TaskItem? existing)
     {
@@ -51,7 +52,8 @@ public class TaskEditor
     {
         title = source?.Title ?? string.Empty;
         description = source?.Description ?? string.Empty;
-        labelId = source?.LabelId ?? TaskLabel.NoneId;
+        labelIds = source?.LabelIds.ToList() ?? [];
+        pendingLabelNames = [];
         hasDue = source?.DueDate is not null;
         dueText = (source?.DueDate ?? DateTime.Today).ToString(DateFormat, CultureInfo.InvariantCulture);
         repeats = source?.Repetition is not null;
@@ -70,7 +72,7 @@ public class TaskEditor
     {
         Title = title.Trim(),
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
-        LabelId = labelId,
+        LabelIds = labelIds.ToList(),
         DueDate = hasDue && TryParseDate(dueText, out var due) ? due : null,
         Repetition = !repeats
             ? null
@@ -88,11 +90,11 @@ public class TaskEditor
     private void ExportToClipboard() =>
         ImGui.SetClipboardText(TaskExchange.ToJson(
             BuildDraft(),
-            pendingLabelName ?? (labelId == TaskLabel.NoneId ? null : tasks.GetLabel(labelId).Name)));
+            labelIds.Select(id => tasks.GetLabel(id).Name).Concat(pendingLabelNames)));
 
     private void ImportFromClipboard()
     {
-        if (!TaskExchange.TryParse(ImGui.GetClipboardText(), out var imported, out var labelName, out var error))
+        if (!TaskExchange.TryParse(ImGui.GetClipboardText(), out var imported, out var names, out var error))
         {
             importError = error;
             return;
@@ -100,15 +102,20 @@ public class TaskEditor
 
         importError = null;
 
-        // Match the label by name. An unknown label is only remembered here and created when the task is saved,
+        // Match labels by name. Unknown ones are only remembered here and created when the task is saved,
         // so cancelling the dialog leaves no label behind.
-        var known = labelName is null
-            ? tasks.GetLabel(TaskLabel.NoneId)
-            : FindLabel(labelName);
-        imported.LabelId = known?.Id ?? TaskLabel.NoneId;
+        var pending = new List<string>();
+        foreach (var name in names)
+        {
+            var known = FindLabel(name);
+            if (known is null)
+                pending.Add(name);
+            else if (known.Id != TaskLabel.NoneId && !imported.LabelIds.Contains(known.Id))
+                imported.LabelIds.Add(known.Id);
+        }
 
         LoadDraft(imported);
-        pendingLabelName = known is null ? labelName : null;
+        pendingLabelNames = pending;
     }
 
     private TaskLabel? FindLabel(string name) =>
@@ -129,16 +136,28 @@ public class TaskEditor
         Caption("Description", column);
         ImGui.InputTextMultiline("##description", ref description, 1024, new System.Numerics.Vector2(-1, 60));
 
-        Caption("Label", column);
-        if (ImGui.BeginCombo("##label", pendingLabelName is null ? tasks.GetLabel(labelId).Name : $"{pendingLabelName} (new)"))
+        Caption("Labels", column);
+        var preview = string.Join(", ", labelIds.Select(id => tasks.GetLabel(id).Name)
+            .Concat(pendingLabelNames.Select(n => $"{n} (new)")));
+        if (ImGui.BeginCombo("##labels", preview.Length == 0 ? "None" : preview))
         {
-            foreach (var label in tasks.AllLabels)
+            // Any number of labels can be ticked; the list stays open while doing so.
+            foreach (var label in tasks.AllLabels.Where(l => l.Id != TaskLabel.NoneId))
             {
-                if (ImGui.Selectable(label.Name, pendingLabelName is null && label.Id == labelId))
+                var selected = labelIds.Contains(label.Id);
+                if (ImGui.Selectable(label.Name, selected, ImGuiSelectableFlags.DontClosePopups))
                 {
-                    labelId = label.Id;
-                    pendingLabelName = null;
+                    if (selected)
+                        labelIds.Remove(label.Id);
+                    else
+                        labelIds.Add(label.Id);
                 }
+            }
+
+            foreach (var name in pendingLabelNames.ToList())
+            {
+                if (ImGui.Selectable($"{name} (new)", true, ImGuiSelectableFlags.DontClosePopups))
+                    pendingLabelNames.Remove(name);
             }
 
             ImGui.EndCombo();
@@ -204,7 +223,7 @@ public class TaskEditor
                 ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
             }
 
-            ImGui.Text("At (UTC)");
+            ImGui.Text("At (ST)");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(60);
             ImGui.InputText("##time", ref timeText, 5);
@@ -299,17 +318,16 @@ public class TaskEditor
 
     private void Apply()
     {
-        if (pendingLabelName is not null)
-        {
-            labelId = (FindLabel(pendingLabelName) ?? tasks.AddLabel(pendingLabelName)).Id;
-            pendingLabelName = null;
-        }
+        // Labels from an import that do not exist yet are only created now.
+        foreach (var name in pendingLabelNames)
+            labelIds.Add((FindLabel(name) ?? tasks.AddLabel(name)).Id);
+        pendingLabelNames.Clear();
 
         var draft = BuildDraft();
         var task = existing ?? tasks.AddTask(draft.Title);
         task.Title = draft.Title;
         task.Description = draft.Description;
-        task.LabelId = draft.LabelId;
+        task.LabelIds = draft.LabelIds;
         task.DueDate = draft.DueDate;
         task.Repetition = draft.Repetition;
 

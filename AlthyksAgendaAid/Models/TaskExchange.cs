@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Newtonsoft.Json;
 
@@ -23,7 +25,7 @@ public static class TaskExchange
     {
         [JsonProperty("title")] public string? Title { get; set; }
         [JsonProperty("description")] public string? Description { get; set; }
-        [JsonProperty("label")] public string? Label { get; set; }
+        [JsonProperty("labels")] public List<string>? Labels { get; set; }
         [JsonProperty("due")] public string? Due { get; set; }
         [JsonProperty("repeat")] public RepeatDto? Repeat { get; set; }
     }
@@ -38,13 +40,13 @@ public static class TaskExchange
         [JsonProperty("end")] public string? End { get; set; }
     }
 
-    public static string ToJson(TaskItem task, string? labelName)
+    public static string ToJson(TaskItem task, IEnumerable<string> labelNames)
     {
         var dto = new TaskDto
         {
             Title = task.Title,
             Description = string.IsNullOrWhiteSpace(task.Description) ? null : task.Description,
-            Label = labelName,
+            Labels = labelNames.Any() ? labelNames.ToList() : null,
             Due = task.DueDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
         };
 
@@ -65,10 +67,10 @@ public static class TaskExchange
     }
 
     /// <summary>Parses clipboard text; the label comes back by name and has to be resolved by the caller.</summary>
-    public static bool TryParse(string? json, out TaskItem task, out string? labelName, out string error)
+    public static bool TryParse(string? json, out TaskItem task, out List<string> labelNames, out string error)
     {
         task = new TaskItem();
-        labelName = null;
+        labelNames = [];
         error = string.Empty;
 
         TaskDto? dto;
@@ -89,7 +91,11 @@ public static class TaskExchange
 
         task.Title = dto.Title.Trim();
         task.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description;
-        labelName = string.IsNullOrWhiteSpace(dto.Label) ? null : dto.Label.Trim();
+        foreach (var name in dto.Labels ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(name) && !labelNames.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase))
+                labelNames.Add(name.Trim());
+        }
 
         if (dto.Due is not null)
         {
