@@ -155,20 +155,28 @@ public class TaskService
     public bool IsDue(TaskItem task) =>
         task.DueDate is { } due && due.Date <= DateTime.Now.Date && GetState(task) != TaskState.Done;
 
-    /// <summary>Resets repeatable tasks that are Done back to Open. Meant to run on login.</summary>
-    public void ResetRepeatingTasks()
+    /// <summary>
+    /// Resets Done repeating tasks to Open once a scheduled occurrence has passed since they were completed.
+    /// Runs continuously, so it also catches occurrences that passed while the player was offline.
+    /// </summary>
+    public void ResetDueRepeatingTasks()
     {
         if (!IsLoggedIn)
             return;
 
+        var now = DateTime.UtcNow;
         var changed = false;
         foreach (var task in Tasks)
         {
-            if (task.Repetition is not { } pattern || !pattern.IsActive(DateTime.Now))
+            if (task.Repetition is not { } pattern)
                 continue;
 
             var progress = GetProgress(task);
-            if (progress is { State: TaskState.Done })
+            if (progress is not { State: TaskState.Done })
+                continue;
+
+            if (pattern.LatestOccurrence(now) is { } occurrence
+                && (progress.LastCompleted is not { } completed || completed < occurrence))
             {
                 progress.State = TaskState.Open;
                 changed = true;

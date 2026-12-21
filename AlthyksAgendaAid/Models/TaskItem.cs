@@ -39,7 +39,72 @@ public class RepetitionPattern
     public static TimeSpan DefaultTime(RepeatUnit unit) =>
         unit == RepeatUnit.Weeks ? new TimeSpan(8, 0, 0) : new TimeSpan(15, 0, 0);
 
-    public bool IsActive(DateTime nowLocal) => EndDate is not { } end || nowLocal.Date <= end.Date;
+    // Occurrences are anchored to a fixed Monday (2000-01-03, UTC) so that "every n days/weeks/months"
+    // is the same schedule for everybody and does not depend on when a task was created or completed.
+    private static readonly DateTime Epoch = new(2000, 1, 3, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>The most recent scheduled occurrence at or before <paramref name="utcNow"/>, honouring the end date.</summary>
+    public DateTime? LatestOccurrence(DateTime utcNow)
+    {
+        var n = Math.Max(1, Interval);
+        var today = utcNow.Date;
+
+        bool Accept(DateTime occurrence) =>
+            occurrence <= utcNow && (EndDate is not { } end || occurrence.Date <= end.Date);
+
+        switch (Unit)
+        {
+            case RepeatUnit.Days:
+                for (var i = 0; i <= n; i++)
+                {
+                    var day = today.AddDays(-i);
+                    if ((day - Epoch).Days % n == 0 && Accept(day + TimeOfDay))
+                        return day + TimeOfDay;
+                }
+
+                break;
+
+            case RepeatUnit.Weeks:
+                for (var i = 0; i <= 7 * n + 7; i++)
+                {
+                    var day = today.AddDays(-i);
+                    if (day.DayOfWeek == DayOfWeek && (day - Epoch).Days / 7 % n == 0 && Accept(day + TimeOfDay))
+                        return day + TimeOfDay;
+                }
+
+                break;
+
+            default:
+                var firstOfMonth = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                for (var i = 0; i <= n; i++)
+                {
+                    var month = firstOfMonth.AddMonths(-i);
+                    if ((month.Year * 12 + month.Month - 1) % n != 0)
+                        continue;
+
+                    var occurrence = NthWeekdayOfMonth(month) + TimeOfDay;
+                    if (Accept(occurrence))
+                        return occurrence;
+                }
+
+                break;
+        }
+
+        return null;
+    }
+
+    private DateTime NthWeekdayOfMonth(DateTime firstOfMonth)
+    {
+        if (WeekOfMonth >= 5)
+        {
+            var last = firstOfMonth.AddMonths(1).AddDays(-1);
+            return last.AddDays(-(((int)last.DayOfWeek - (int)DayOfWeek + 7) % 7));
+        }
+
+        var offset = ((int)DayOfWeek - (int)firstOfMonth.DayOfWeek + 7) % 7;
+        return firstOfMonth.AddDays(offset + 7 * (Math.Max(1, WeekOfMonth) - 1));
+    }
+
 
     /// <summary>Basic cadence without time details, e.g. "daily" or "every 3 weeks".</summary>
     public string Category

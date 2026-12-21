@@ -31,8 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     private MainWindow MainWindow { get; }
     private TaskEditorWindow TaskEditorWindow { get; }
 
-    private bool resetPending;
-    private long lastDtrUpdate;
+    private long lastUpdate;
 
     public Plugin()
     {
@@ -59,14 +58,12 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
         PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
-        ClientState.Login += OnLogin;
         Framework.Update += OnFrameworkUpdate;
     }
 
     public void Dispose()
     {
         Framework.Update -= OnFrameworkUpdate;
-        ClientState.Login -= OnLogin;
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
@@ -80,21 +77,13 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(CommandAlias);
     }
 
-    // The player data is not necessarily loaded at the moment of the login event.
-    private void OnLogin() => resetPending = true;
-
     private void OnFrameworkUpdate(IFramework framework)
     {
-        if (resetPending && tasks.IsLoggedIn)
-        {
-            resetPending = false;
-            tasks.ResetRepeatingTasks();
-        }
-
         var now = System.Environment.TickCount64;
-        if (now - lastDtrUpdate >= 1000)
+        if (now - lastUpdate >= 1000)
         {
-            lastDtrUpdate = now;
+            lastUpdate = now;
+            tasks.ResetDueRepeatingTasks();
             dtr.Update();
         }
     }
