@@ -5,7 +5,7 @@ using AlthyksAgendaAid.Models;
 
 namespace AlthyksAgendaAid.Services;
 
-public readonly record struct TaskCounts(int Open, int Done, int Due);
+public readonly record struct TaskCounts(int Open, int Done, int Due, int Todo, int InProgress);
 
 /// <summary>Task, label and per-character progress logic on top of the <see cref="Configuration"/>.</summary>
 public class TaskService
@@ -189,19 +189,25 @@ public class TaskService
 
     public TaskCounts GetCounts()
     {
-        int open = 0, done = 0, due = 0;
+        int open = 0, done = 0, due = 0, todo = 0, inProgress = 0;
         foreach (var task in Tasks)
         {
-            if (GetState(task) == TaskState.Done)
+            var state = GetState(task);
+            if (state == TaskState.Done)
                 done++;
             else
                 open++;
 
+            if (state == TaskState.Open || IsDue(task))
+                todo++;
+
+            if (state == TaskState.InProgress)
+                inProgress++;
             if (IsDue(task))
                 due++;
         }
 
-        return new TaskCounts(open, done, due);
+        return new TaskCounts(open, done, due, todo, inProgress);
     }
 
     /// <summary>Due first, then In Progress, Open, Done; then by title.</summary>

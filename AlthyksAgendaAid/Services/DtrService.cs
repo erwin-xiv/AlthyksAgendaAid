@@ -11,10 +11,12 @@ public sealed class DtrService : IDisposable
     private const string EntryTitle = "Althyk's Agenda Aid";
     private const ushort GreenColor = 45;
     private const ushort RedColor = 17;
+    private const ushort YellowColor = 25;
 
     private readonly Configuration configuration;
     private readonly TaskService tasks;
     private readonly IDtrBarEntry entry;
+    private string? lastTooltip;
 
     public DtrService(Configuration configuration, TaskService tasks, Action onClick)
     {
@@ -22,7 +24,6 @@ public sealed class DtrService : IDisposable
         this.tasks = tasks;
 
         entry = Plugin.DtrBar.Get(EntryTitle);
-        entry.Tooltip = new SeStringBuilder().AddText("Click to toggle the Agenda window.").Build();
         entry.OnClick = _ => onClick();
         Update();
     }
@@ -42,9 +43,28 @@ public sealed class DtrService : IDisposable
             builder.AddText($"O: {counts.Open}");
 
         builder.AddText(" ");
+        if (counts.InProgress > 0)
+        {
+            builder.AddUiForeground($"IP: {counts.InProgress}", YellowColor);
+            builder.AddText(" ");
+        }
+
         builder.AddUiForeground($"D: {counts.Done}", GreenColor);
 
         entry.Text = builder.Build();
+
+        var tooltip = $"Todos: {counts.Todo}";
+        if (counts.InProgress > 0)
+            tooltip += $" - In Progress: {counts.InProgress}";
+        if (counts.Due > 0)
+            tooltip += $" - Due: {counts.Due}";
+        tooltip += $" - Done: {counts.Done}";
+
+        if (tooltip != lastTooltip)
+        {
+            lastTooltip = tooltip;
+            entry.Tooltip = new SeStringBuilder().AddText(tooltip).Build();
+        }
     }
 
     public void Dispose() => entry.Remove();
