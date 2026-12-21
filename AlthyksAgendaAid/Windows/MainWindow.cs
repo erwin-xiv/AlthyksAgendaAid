@@ -308,16 +308,54 @@ public class MainWindow : Window, IDisposable
         }
 
         var title = state == TaskState.Done ? $"{task.Title} (done)" : task.Title;
+        var buttonSize = new Vector2(ImGui.GetFrameHeight());
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+
+        // Markers (left to right): completion, then repetition if the task repeats.
+        // Markers use the dim colour; the completion marker is fainter unless the task is currently Done.
+        var markers = new List<(FontAwesomeIcon Icon, string Tooltip, bool Muted)>();
+        if (tasks.GetLastCompleted(task) is { } lastCompleted)
+        {
+            var completed = TaskService.DescribeLastCompleted(lastCompleted);
+            var done = state == TaskState.Done;
+            markers.Add((FontAwesomeIcon.CheckCircle, done ? $"completed: {completed}" : $"last done: {completed}", !done));
+        }
+
+        if (task.Repetition is { } repetition)
+            markers.Add((FontAwesomeIcon.History, $"repeats {repetition.Describe()}", false));
+
+        var markerStep = buttonSize.X + spacing;
+        var buttonsWidth = showButtons ? buttonSize.X * 2 + spacing : 0;
+        var markersWidth = markers.Count * markerStep - (showButtons ? 0 : spacing);
+        var groupX = ImGui.GetContentRegionMax().X - buttonsWidth - markersWidth;
+
+        // The title wraps at the window edge, or in front of the markers/buttons.
+        ImGui.PushTextWrapPos(groupX - spacing);
         if (due)
             ImGui.TextColored(Theme.Red, $"{title}  - due {task.DueDate:yyyy-MM-dd}!");
         else
             ImGui.TextUnformatted(title);
+        ImGui.PopTextWrapPos();
+
+        for (var i = 0; i < markers.Count; i++)
+        {
+            ImGui.SameLine(groupX + i * markerStep);
+            ImGui.AlignTextToFramePadding();
+            var icon = markers[i].Icon.ToIconString();
+            using (Plugin.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (buttonSize.X - ImGui.CalcTextSize(icon).X) / 2);
+                ImGui.TextColored(markers[i].Muted ? Theme.Faint : Theme.Dim, icon);
+            }
+
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(markers[i].Tooltip);
+        }
 
         if (showButtons)
         {
             // Visibility toggle and edit button, right-aligned.
-            var buttonSize = new Vector2(ImGui.GetFrameHeight());
-            ImGui.SameLine(ImGui.GetContentRegionMax().X - buttonSize.X * 2 - ImGui.GetStyle().ItemSpacing.X);
+            ImGui.SameLine(groupX + markers.Count * markerStep);
             // Visibility is stored per character, so it can only change while logged in.
             ImGui.BeginDisabled(!tasks.IsLoggedIn);
             if (ImGuiComponents.IconButton("##visible", tasks.GetVisible(task) ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash, null, null, null, buttonSize))
@@ -343,13 +381,14 @@ public class MainWindow : Window, IDisposable
         var parts = new List<string>();
         if (task.LabelIds.Count > 0)
             parts.Add(string.Join(" ", task.LabelIds.Select(id => $"[{tasks.GetLabel(id).Name}]")));
-        if (task.Repetition is { } pattern)
-            parts.Add($"repeats {pattern.Describe()}");
         if (task.DueDate is { } dueDate && !due)
             parts.Add($"due {dueDate:yyyy-MM-dd}");
-        var completed = TaskService.DescribeLastCompleted(tasks.GetLastCompleted(task));
-        parts.Add(state == TaskState.Done ? $"completed: {completed}" : $"last done: {completed}");
-        ImGui.TextColored(Theme.Dim, string.Join("  |  ", parts));
+        if (parts.Count > 0)
+        {
+            ImGui.PushTextWrapPos(0);
+            ImGui.TextColored(Theme.Dim, string.Join("  |  ", parts));
+            ImGui.PopTextWrapPos();
+        }
         ImGui.Unindent();
 
         ImGui.Spacing();
