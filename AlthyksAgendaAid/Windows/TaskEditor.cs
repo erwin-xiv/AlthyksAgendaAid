@@ -61,13 +61,17 @@ public class TaskEditor
         ImGui.TextUnformatted(existing is null ? "New task" : "Edit task");
         ImGui.Separator();
 
-        ImGui.SetNextItemWidth(-120);
-        ImGui.InputText("Title", ref title, 128);
-        ImGui.SetNextItemWidth(-120);
-        ImGui.InputTextMultiline("Description", ref description, 1024, new System.Numerics.Vector2(-120, 60));
+        // Captions sit in a fixed column to the left of their inputs.
+        var column = ImGui.CalcTextSize("Description").X + ImGui.GetStyle().ItemSpacing.X * 2;
 
-        ImGui.SetNextItemWidth(-120);
-        if (ImGui.BeginCombo("Label", tasks.GetLabel(labelId).Name))
+        Caption("Title", column);
+        ImGui.InputText("##title", ref title, 128);
+
+        Caption("Description", column);
+        ImGui.InputTextMultiline("##description", ref description, 1024, new System.Numerics.Vector2(-1, 60));
+
+        Caption("Label", column);
+        if (ImGui.BeginCombo("##label", tasks.GetLabel(labelId).Name))
         {
             foreach (var label in tasks.AllLabels)
             {
@@ -190,6 +194,14 @@ public class TaskEditor
         }
 
         return close;
+    }
+
+    private static void Caption(string text, float column)
+    {
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(text);
+        ImGui.SameLine(column);
+        ImGui.SetNextItemWidth(-1);
     }
 
     private void Apply()
