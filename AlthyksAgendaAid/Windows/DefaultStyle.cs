@@ -1,5 +1,6 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
 
 namespace AlthyksAgendaAid.Windows;
 
@@ -7,7 +8,7 @@ namespace AlthyksAgendaAid.Windows;
 /// Pushes the fixed "Althyk - The Keeper" style around all of the plugin's windows, so that the theme selected in
 /// Dalamud's settings has no influence on the plugin's appearance. Nothing is read from <c>ImGui.GetStyle()</c>.
 ///
-/// Step 4c: text and background colours, frames, buttons, headers, title bar, borders, scrollbars, separators, grips and accents. More colours and style variables follow in later steps.
+/// Step 5a: the colours of steps 3 to 4c plus rounding and border sizes. More colours and style variables follow in later steps.
 /// </summary>
 internal static class DefaultStyle
 {
@@ -64,6 +65,21 @@ internal static class DefaultStyle
         (ImGuiCol.SliderGrabActive, Theme.GoldHover),
     ];
 
+    // Pixel metrics at scale 1; multiplied by the global UI scale when pushed.
+    private static readonly (ImGuiStyleVar Target, float Value)[] Floats =
+    [
+        (ImGuiStyleVar.WindowRounding, 4f),
+        (ImGuiStyleVar.WindowBorderSize, 1f),
+        (ImGuiStyleVar.ChildRounding, 4f),
+        (ImGuiStyleVar.ChildBorderSize, 1f),
+        (ImGuiStyleVar.PopupRounding, 4f),
+        (ImGuiStyleVar.PopupBorderSize, 1f),
+        (ImGuiStyleVar.FrameRounding, 3f),
+        (ImGuiStyleVar.FrameBorderSize, 0f),
+        (ImGuiStyleVar.ScrollbarRounding, 6f),
+        (ImGuiStyleVar.GrabRounding, 3f),
+    ];
+
     /// <summary>Pushes the style. Must be followed by exactly one <see cref="Pop"/> after a successful draw.</summary>
     public static void Push()
     {
@@ -74,6 +90,13 @@ internal static class DefaultStyle
         {
             ImGui.PushStyleColor(target, value);
             pushedColors++;
+        }
+
+        var scale = ImGuiHelpers.GlobalScale;
+        foreach (var (target, value) in Floats)
+        {
+            ImGui.PushStyleVar(target, value * scale);
+            pushedVars++;
         }
     }
 
