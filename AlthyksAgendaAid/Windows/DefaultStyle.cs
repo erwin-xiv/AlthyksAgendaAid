@@ -7,7 +7,7 @@ namespace AlthyksAgendaAid.Windows;
 /// Pushes the fixed "Althyk - The Keeper" style around all of the plugin's windows, so that the theme selected in
 /// Dalamud's settings has no influence on the plugin's appearance. Nothing is read from <c>ImGui.GetStyle()</c>.
 ///
-/// Step 4b: text and background colours, frames, buttons, headers, title bar and borders. More colours and style variables follow in later steps.
+/// Step 4c: text and background colours, frames, buttons, headers, title bar, borders, scrollbars, separators, grips and accents. More colours and style variables follow in later steps.
 /// </summary>
 internal static class DefaultStyle
 {
@@ -43,6 +43,25 @@ internal static class DefaultStyle
         (ImGuiCol.MenuBarBg, Theme.Surface),
         (ImGuiCol.Border, Theme.SubtleBorder),
         (ImGuiCol.BorderShadow, new Vector4(0f, 0f, 0f, 0f)),
+
+        // Scrollbars
+        (ImGuiCol.ScrollbarBg, Theme.Background),
+        (ImGuiCol.ScrollbarGrab, Theme.SubtleBorder),
+        (ImGuiCol.ScrollbarGrabHovered, Theme.ControlBorder),
+        (ImGuiCol.ScrollbarGrabActive, Theme.Lavender),
+
+        // Separators and resize grips
+        (ImGuiCol.Separator, Theme.SubtleBorder),
+        (ImGuiCol.SeparatorHovered, Theme.ControlBorder),
+        (ImGuiCol.SeparatorActive, Theme.Gold),
+        (ImGuiCol.ResizeGrip, Theme.SubtleBorder),
+        (ImGuiCol.ResizeGripHovered, Theme.ControlBorder),
+        (ImGuiCol.ResizeGripActive, Theme.Gold),
+
+        // Accents
+        (ImGuiCol.CheckMark, Theme.Gold),
+        (ImGuiCol.SliderGrab, Theme.Gold),
+        (ImGuiCol.SliderGrabActive, Theme.GoldHover),
     ];
 
     /// <summary>Pushes the style. Must be followed by exactly one <see cref="Pop"/> after a successful draw.</summary>
