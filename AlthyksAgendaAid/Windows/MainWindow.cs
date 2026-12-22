@@ -36,6 +36,9 @@ public class MainWindow : Window, IDisposable
 
     private Section section = Section.Overview;
 
+    /// <summary>Card height per task from the previous frame, used to draw the card background behind the content.</summary>
+    private readonly Dictionary<Guid, float> cardHeights = new();
+
     // Overview filters
     private int overviewStateFilter;
     private Guid overviewLabelFilter = Guid.Empty;
@@ -400,6 +403,25 @@ public class MainWindow : Window, IDisposable
         var due = tasks.IsDue(task);
         var state = tasks.GetState(task);
 
+        // Card: the background is drawn first, using the height measured on the previous frame, then the content is
+        // drawn inset by the padding. No draw-list channels are involved.
+        var scale = ImGuiHelpers.GlobalScale;
+        var pad = new Vector2(8, 6) * scale;
+        var cardMin = ImGui.GetCursorScreenPos();
+        var cardWidth = ImGui.GetContentRegionAvail().X;
+        if (cardHeights.TryGetValue(task.Id, out var cardHeight))
+        {
+            ImGui.GetWindowDrawList().AddRectFilled(
+                cardMin,
+                cardMin + new Vector2(cardWidth, cardHeight),
+                ImGui.GetColorU32(due ? Theme.Selected : Theme.Elevated),
+                4 * scale);
+        }
+
+        ImGui.SetCursorPos(ImGui.GetCursorPos() + pad);
+        ImGui.BeginGroup();
+
+
         if (withState)
         {
             var (icon, color) = state switch
@@ -438,7 +460,7 @@ public class MainWindow : Window, IDisposable
         var markerStep = buttonSize.X + spacing;
         var buttonsWidth = showButtons ? buttonSize.X * 2 + spacing : 0;
         var markersWidth = markers.Count * markerStep - (showButtons ? 0 : spacing);
-        var groupX = ImGui.GetContentRegionMax().X - buttonsWidth - markersWidth;
+        var groupX = ImGui.GetContentRegionMax().X - pad.X - buttonsWidth - markersWidth;
 
         // The title wraps at the window edge, or in front of the markers/buttons.
         ImGui.PushTextWrapPos(groupX - spacing);
@@ -450,7 +472,8 @@ public class MainWindow : Window, IDisposable
 
         for (var i = 0; i < markers.Count; i++)
         {
-            ImGui.SameLine(groupX + i * markerStep);
+            ImGui.SameLine();
+            ImGui.SetCursorPosX(groupX + i * markerStep);
             ImGui.AlignTextToFramePadding();
             var icon = markers[i].Icon.ToIconString();
             using (Plugin.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
@@ -466,7 +489,8 @@ public class MainWindow : Window, IDisposable
         if (showButtons)
         {
             // Visibility toggle and edit button, right-aligned.
-            ImGui.SameLine(groupX + markers.Count * markerStep);
+            ImGui.SameLine();
+            ImGui.SetCursorPosX(groupX + markers.Count * markerStep);
             // Visibility is stored per character, so it can only change while logged in.
             ImGui.BeginDisabled(!tasks.IsLoggedIn);
             if (ImGuiComponents.IconButton("##visible", tasks.GetVisible(task) ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash, null, null, null, buttonSize))
@@ -489,34 +513,38 @@ public class MainWindow : Window, IDisposable
         if (!string.IsNullOrWhiteSpace(task.Description))
         {
             ImGui.PushStyleColor(ImGuiCol.Text, Theme.Dim);
-            ImGui.TextWrapped(task.Description);
+            ImGui.PushTextWrapPos(ImGui.GetContentRegionMax().X - pad.X);
+            ImGui.TextUnformatted(task.Description);
+            ImGui.PopTextWrapPos();
             ImGui.PopStyleColor();
         }
 
         if (task.LabelIds.Count > 0)
-            DrawLabelPills(task.LabelIds.Select(id => tasks.GetLabel(id).Name));
+            DrawLabelPills(task.LabelIds.Select(id => tasks.GetLabel(id).Name), pad.X);
 
         if (task.DueDate is { } dueDate && !due)
         {
-            ImGui.PushTextWrapPos(0);
+            ImGui.PushTextWrapPos(ImGui.GetContentRegionMax().X - pad.X);
             ImGui.TextColored(Theme.Dim, $"due {dueDate:yyyy-MM-dd}");
             ImGui.PopTextWrapPos();
         }
         ImGui.Unindent();
 
-        ImGui.Spacing();
+        ImGui.EndGroup();
+        cardHeights[task.Id] = ImGui.GetItemRectMax().Y - cardMin.Y + pad.Y;
+        ImGui.Dummy(new Vector2(0, pad.Y));
         ImGui.PopID();
     }
 
     /// <summary>Draws labels as rounded "pills" (tag icon + name), flowing onto new lines when out of width.</summary>
-    private static void DrawLabelPills(IEnumerable<string> names)
+    private static void DrawLabelPills(IEnumerable<string> names, float rightInset)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var padding = new Vector2(8, 2) * scale;
         var gap = 4 * scale;
         var spacing = ImGui.GetStyle().ItemSpacing;
         var icon = FontAwesomeIcon.Tag.ToIconString();
-        var lineRight = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
+        var lineRight = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X - rightInset;
         var drawList = ImGui.GetWindowDrawList();
         var background = ImGui.GetColorU32(Theme.PillBackground);
         var foreground = ImGui.GetColorU32(ImGuiCol.Text);
