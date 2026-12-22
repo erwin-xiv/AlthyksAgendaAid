@@ -65,8 +65,8 @@ public class MainWindow : Window, IDisposable
         modeButton = new TitleBarButton
         {
             Icon = FontAwesomeIcon.MinusSquare,
-            Click = _ => ToggleMinimized(),
-            ShowTooltip = () => ImGui.SetTooltip(minimized ? "Switch to maximalized view" : "Switch to minimalized view"),
+            Click = _ => ToggleCompactMode(),
+            ShowTooltip = () => ImGui.SetTooltip(compactMode ? "Switch to full view mode" : "Switch to compact mode"),
         };
         TitleBarButtons.Add(modeButton);
         ApplyDisplayMode();
@@ -83,9 +83,9 @@ public class MainWindow : Window, IDisposable
     {
         section = target;
 
-        // The minimalized view only has the overview, so opening any other section leaves it.
-        if (minimized && target != Section.Overview)
-            ToggleMinimized();
+        // Compact mode only has the overview, so opening any other section leaves it.
+        if (compactMode && target != Section.Overview)
+            ToggleCompactMode();
 
         IsOpen = true;
     }
@@ -98,33 +98,94 @@ public class MainWindow : Window, IDisposable
 
     public override void OnClose()
     {
+        RememberCurrentSize();
         plugin.Configuration.MainWindowOpen = false;
         plugin.Configuration.Save();
     }
 
-    private bool minimized => plugin.Configuration.Minimized;
+    private bool compactMode => plugin.Configuration.CompactMode;
 
-    private void ToggleMinimized()
+    private void ToggleCompactMode()
     {
-        plugin.Configuration.Minimized = !plugin.Configuration.Minimized;
+        RememberCurrentSize();
+        plugin.Configuration.CompactMode = !plugin.Configuration.CompactMode;
         plugin.Configuration.Save();
         ApplyDisplayMode();
+    }
+
+    // ---- Per-mode window size -------------------------------------------------------------------
+
+    private static readonly Vector2 DefaultFullViewSize = new(620, 400);
+    private static readonly Vector2 DefaultCompactSize = new(320, 220);
+
+    /// <summary>Window size from the last drawn frame; used to remember the size of the mode being left.</summary>
+    private Vector2 lastSize;
+
+    /// <summary>0 = idle, 1 = size is forced on the next frame, 2 = forced size was applied, reset the condition.</summary>
+    private int forceSizeState;
+
+    /// <summary>Stores the last drawn window size for the current display mode.</summary>
+    private void RememberCurrentSize()
+    {
+        if (lastSize.X <= 0 || lastSize.Y <= 0)
+            return;
+
+        var config = plugin.Configuration;
+        if (compactMode)
+        {
+            config.CompactWidth = lastSize.X;
+            config.CompactHeight = lastSize.Y;
+        }
+        else
+        {
+            config.FullViewWidth = lastSize.X;
+            config.FullViewHeight = lastSize.Y;
+        }
+    }
+
+    /// <summary>Forces the stored size of the current display mode onto the window for one frame.</summary>
+    private void RestoreSizeForMode()
+    {
+        var config = plugin.Configuration;
+        var (width, height, fallback) = compactMode
+            ? (config.CompactWidth, config.CompactHeight, DefaultCompactSize)
+            : (config.FullViewWidth, config.FullViewHeight, DefaultFullViewSize);
+
+        Size = width > 0 && height > 0 ? new Vector2(width, height) : fallback;
+        SizeCondition = ImGuiCond.Always;
+        forceSizeState = 1;
+    }
+
+    public override void PreDraw()
+    {
+        if (forceSizeState == 2)
+        {
+            SizeCondition = ImGuiCond.FirstUseEver;
+            forceSizeState = 0;
+        }
+        else if (forceSizeState == 1)
+        {
+            forceSizeState = 2;
+        }
     }
 
     /// <summary>Updates the title bar button and the size limits to match the current display mode.</summary>
     private void ApplyDisplayMode()
     {
-        modeButton.Icon = minimized ? FontAwesomeIcon.ExpandArrowsAlt : FontAwesomeIcon.MinusSquare;
+        RestoreSizeForMode();
+        modeButton.Icon = compactMode ? FontAwesomeIcon.ExpandArrowsAlt : FontAwesomeIcon.MinusSquare;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = minimized ? new Vector2(200, 80) : new Vector2(420, 250),
+            MinimumSize = compactMode ? new Vector2(200, 80) : new Vector2(420, 250),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
     }
 
     public override void Draw()
     {
-        if (minimized)
+        lastSize = ImGui.GetWindowSize();
+
+        if (compactMode)
         {
             DrawOverview();
             return;
@@ -189,7 +250,7 @@ public class MainWindow : Window, IDisposable
 
     private void DrawOverview()
     {
-        if (!minimized)
+        if (!compactMode)
         {
             if (ImGui.Button("New task"))
                 openEditor(null);
@@ -202,8 +263,8 @@ public class MainWindow : Window, IDisposable
             return;
         }
 
-        // The minimalized view is the plain task list: no filters, no visibility toggle or edit buttons.
-        if (minimized)
+        // Compact mode is the plain task list: no filters, no visibility toggle or edit buttons.
+        if (compactMode)
         {
             foreach (var task in tasks.GetOverviewOrder(tasks.TrackedTasks).ToList())
                 DrawTaskRow(task, withState: true, showButtons: false);

@@ -24,8 +24,16 @@ public class Configuration : IPluginConfiguration
     /// <summary>Whether the main window was visible when the plugin was last unloaded.</summary>
     public bool MainWindowOpen { get; set; }
 
-    /// <summary>Minimalized display mode: the main window shows nothing but the overview task list.</summary>
-    public bool Minimized { get; set; }
+    /// <summary>Compact mode: the main window shows nothing but the overview task list.</summary>
+    public bool CompactMode { get; set; }
+
+    /// <summary>Last window size (width, height) in full view mode; 0 = not stored yet.</summary>
+    public float FullViewWidth { get; set; }
+    public float FullViewHeight { get; set; }
+
+    /// <summary>Last window size (width, height) in compact mode; 0 = not stored yet.</summary>
+    public float CompactWidth { get; set; }
+    public float CompactHeight { get; set; }
 
     public void Save()
     {
