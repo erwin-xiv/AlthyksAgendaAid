@@ -8,7 +8,7 @@ namespace AlthyksAgendaAid.Windows;
 /// Pushes the fixed "Althyk - The Keeper" style around all of the plugin's windows, so that the theme selected in
 /// Dalamud's settings has no influence on the plugin's appearance. Nothing is read from <c>ImGui.GetStyle()</c>.
 ///
-/// Step 6c: colours, float variables, padding, spacing and text alignment. More colours and style variables follow in later steps.
+/// Step 4d: colours (including tabs, tables, plots and navigation), float variables, padding, spacing and text alignment. More colours and style variables follow in later steps.
 /// </summary>
 internal static class DefaultStyle
 {
@@ -63,6 +63,29 @@ internal static class DefaultStyle
         (ImGuiCol.CheckMark, Theme.Gold),
         (ImGuiCol.SliderGrab, Theme.Gold),
         (ImGuiCol.SliderGrabActive, Theme.GoldHover),
+
+        // Not used by the plugin yet; set so that a Dalamud theme cannot leak into future UI.
+        (ImGuiCol.TextSelectedBg, Theme.Amethyst with { W = 0.5f }),
+        (ImGuiCol.ChildBg, new Vector4(0f, 0f, 0f, 0f)),
+        (ImGuiCol.ModalWindowDimBg, new Vector4(0f, 0f, 0f, 0.5f)),
+        (ImGuiCol.Tab, Theme.Surface),
+        (ImGuiCol.TabHovered, Theme.Selected),
+        (ImGuiCol.TabActive, Theme.Selected),
+        (ImGuiCol.TabUnfocused, Theme.Surface),
+        (ImGuiCol.TabUnfocusedActive, Theme.Selected),
+        (ImGuiCol.PlotLines, Theme.Lavender),
+        (ImGuiCol.PlotLinesHovered, Theme.Gold),
+        (ImGuiCol.PlotHistogram, Theme.Gold),
+        (ImGuiCol.PlotHistogramHovered, Theme.GoldHover),
+        (ImGuiCol.TableHeaderBg, Theme.Elevated),
+        (ImGuiCol.TableBorderStrong, Theme.SubtleBorder),
+        (ImGuiCol.TableBorderLight, Theme.SubtleBorder with { W = 0.5f }),
+        (ImGuiCol.TableRowBg, new Vector4(0f, 0f, 0f, 0f)),
+        (ImGuiCol.TableRowBgAlt, new Vector4(1f, 1f, 1f, 0.03f)),
+        (ImGuiCol.DragDropTarget, Theme.Focus),
+        (ImGuiCol.NavHighlight, Theme.Focus),
+        (ImGuiCol.NavWindowingHighlight, new Vector4(1f, 1f, 1f, 0.7f)),
+        (ImGuiCol.NavWindowingDimBg, new Vector4(0f, 0f, 0f, 0.4f)),
     ];
 
     // Factors, not pixels: not scaled.
