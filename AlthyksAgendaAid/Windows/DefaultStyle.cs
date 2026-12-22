@@ -8,7 +8,7 @@ namespace AlthyksAgendaAid.Windows;
 /// Pushes the fixed "Althyk - The Keeper" style around all of the plugin's windows, so that the theme selected in
 /// Dalamud's settings has no influence on the plugin's appearance. Nothing is read from <c>ImGui.GetStyle()</c>.
 ///
-/// Step 5a: the colours of steps 3 to 4c plus rounding and border sizes. More colours and style variables follow in later steps.
+/// Step 5b: colours, rounding and border sizes plus the remaining float variables. More colours and style variables follow in later steps.
 /// </summary>
 internal static class DefaultStyle
 {
@@ -65,6 +65,13 @@ internal static class DefaultStyle
         (ImGuiCol.SliderGrabActive, Theme.GoldHover),
     ];
 
+    // Factors, not pixels: not scaled.
+    private static readonly (ImGuiStyleVar Target, float Value)[] UnscaledFloats =
+    [
+        (ImGuiStyleVar.Alpha, 1f),
+        (ImGuiStyleVar.DisabledAlpha, 0.6f),
+    ];
+
     // Pixel metrics at scale 1; multiplied by the global UI scale when pushed.
     private static readonly (ImGuiStyleVar Target, float Value)[] Floats =
     [
@@ -78,6 +85,10 @@ internal static class DefaultStyle
         (ImGuiStyleVar.FrameBorderSize, 0f),
         (ImGuiStyleVar.ScrollbarRounding, 6f),
         (ImGuiStyleVar.GrabRounding, 3f),
+        (ImGuiStyleVar.TabRounding, 3f),
+        (ImGuiStyleVar.ScrollbarSize, 14f),
+        (ImGuiStyleVar.GrabMinSize, 12f),
+        (ImGuiStyleVar.IndentSpacing, 21f),
     ];
 
     /// <summary>Pushes the style. Must be followed by exactly one <see cref="Pop"/> after a successful draw.</summary>
@@ -90,6 +101,12 @@ internal static class DefaultStyle
         {
             ImGui.PushStyleColor(target, value);
             pushedColors++;
+        }
+
+        foreach (var (target, value) in UnscaledFloats)
+        {
+            ImGui.PushStyleVar(target, value);
+            pushedVars++;
         }
 
         var scale = ImGuiHelpers.GlobalScale;
