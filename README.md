@@ -10,6 +10,18 @@ A Dalamud plugin for Final Fantasy XIV Online.
 | `/aaa` | Alias for `/agenda` |
 | `/agenda config` | Toggle the settings window |
 
+## Installation
+
+In Dalamud's plugin installer, you can add this repository by adding the following URL:  
+*(Settings > Dalamud Settings > Experimental > Custom Plugin Repository URL)*
+
+```
+https://raw.githubusercontent.com/erwin-xiv/DalamudPlugins/main/repo.json
+```
+
+Search for **Althyk's Agenda Aid** and install it.
+
+
 ## Building
 
 Requirements:

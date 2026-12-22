@@ -4,6 +4,7 @@
   "Punchline": "Keep your agenda in order.",
   "Description": "A Dalamud plugin for Final Fantasy XIV Online.\nCommands: /agenda (alias /aaa)",
   "ApplicableVersion": "any",
+  "IconUrl": "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/images/icon.png",
   "Tags": [
     "utility"
   ]
