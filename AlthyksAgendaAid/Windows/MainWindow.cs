@@ -9,6 +9,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility;
+using Dalamud.Interface.ManagedFontAtlas;
 using Dalamud.Interface.Windowing;
 
 namespace AlthyksAgendaAid.Windows;
@@ -31,6 +32,7 @@ public class MainWindow : Window, IDisposable
     private readonly TaskService tasks;
     private readonly Action<TaskItem?> openEditor;
     private readonly TitleBarButton modeButton;
+    private readonly IFontHandle waitingIconFont;
 
     private Section section = Section.Overview;
 
@@ -62,6 +64,10 @@ public class MainWindow : Window, IDisposable
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
 
+        // A real large FontAwesome font: scaling the small icon font would blur the glyph.
+        waitingIconFont = Plugin.PluginInterface.UiBuilder.FontAtlas.NewDelegateFontHandle(
+            e => e.OnPreBuild(tk => tk.AddFontAwesomeIconFont(new SafeFontConfig { SizePx = WaitingIconSizePx })));
+
         modeButton = new TitleBarButton
         {
             Icon = FontAwesomeIcon.MinusSquare,
@@ -77,7 +83,7 @@ public class MainWindow : Window, IDisposable
     private static string GetVersion() =>
         Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0";
 
-    public void Dispose() { }
+    public void Dispose() => waitingIconFont.Dispose();
 
     public void Show(Section target)
     {
@@ -248,6 +254,47 @@ public class MainWindow : Window, IDisposable
 
     // ---- Overview -----------------------------------------------------------------------------
 
+    private const string WaitingText = "Althyk, the Keeper, awaits the arrival of the Warrior of Light.";
+    private const float WaitingIconSizePx = 48f;
+
+    /// <summary>Shown instead of the task list while no character is logged in: a block centered in the available area.</summary>
+    private void DrawWaitingForLogin()
+    {
+        var avail = ImGui.GetContentRegionAvail();
+        var origin = ImGui.GetCursorPos();
+        var style = ImGui.GetStyle();
+        var gap = style.ItemSpacing.Y * 2;
+
+        // Icon size, measured with the large icon font.
+        var icon = FontAwesomeIcon.HourglassHalf.ToIconString();
+        Vector2 iconSize;
+        using (waitingIconFont.Push())
+            iconSize = ImGui.CalcTextSize(icon);
+
+        // Wrap the text when the window is narrower than the sentence.
+        var wrapWidth = Math.Max(50f * ImGuiHelpers.GlobalScale, avail.X - style.WindowPadding.X * 2);
+        var textSize = ImGui.CalcTextSize(WaitingText, false, wrapWidth);
+
+        var blockWidth = Math.Max(iconSize.X, textSize.X);
+        var blockHeight = iconSize.Y + gap + textSize.Y;
+        var start = new Vector2(
+            origin.X + Math.Max(0, (avail.X - blockWidth) / 2),
+            origin.Y + Math.Max(0, (avail.Y - blockHeight) / 2));
+
+        ImGui.BeginGroup();
+
+        ImGui.SetCursorPos(new Vector2(start.X + (blockWidth - iconSize.X) / 2, start.Y));
+        using (waitingIconFont.Push())
+            ImGui.TextColored(Theme.Dim, icon);
+
+        ImGui.SetCursorPos(new Vector2(start.X + (blockWidth - textSize.X) / 2, start.Y + iconSize.Y + gap));
+        ImGui.PushTextWrapPos(ImGui.GetCursorPos().X + wrapWidth);
+        ImGui.TextColored(Theme.Dim, WaitingText);
+        ImGui.PopTextWrapPos();
+
+        ImGui.EndGroup();
+    }
+
     private void DrawOverview()
     {
         if (!compactMode)
@@ -259,7 +306,7 @@ public class MainWindow : Window, IDisposable
 
         if (!tasks.IsLoggedIn)
         {
-            ImGui.TextUnformatted("waiting ...");
+            DrawWaitingForLogin();
             return;
         }
 
