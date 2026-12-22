@@ -378,21 +378,61 @@ public class MainWindow : Window, IDisposable
         if (!string.IsNullOrWhiteSpace(task.Description))
             ImGui.TextWrapped(task.Description);
 
-        var parts = new List<string>();
         if (task.LabelIds.Count > 0)
-            parts.Add(string.Join(" ", task.LabelIds.Select(id => $"[{tasks.GetLabel(id).Name}]")));
+            DrawLabelPills(task.LabelIds.Select(id => tasks.GetLabel(id).Name));
+
         if (task.DueDate is { } dueDate && !due)
-            parts.Add($"due {dueDate:yyyy-MM-dd}");
-        if (parts.Count > 0)
         {
             ImGui.PushTextWrapPos(0);
-            ImGui.TextColored(Theme.Dim, string.Join("  |  ", parts));
+            ImGui.TextColored(Theme.Dim, $"due {dueDate:yyyy-MM-dd}");
             ImGui.PopTextWrapPos();
         }
         ImGui.Unindent();
 
         ImGui.Spacing();
         ImGui.PopID();
+    }
+
+    /// <summary>Draws labels as rounded "pills" (tag icon + name), flowing onto new lines when out of width.</summary>
+    private static void DrawLabelPills(IEnumerable<string> names)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var padding = new Vector2(8, 2) * scale;
+        var gap = 4 * scale;
+        var spacing = ImGui.GetStyle().ItemSpacing;
+        var icon = FontAwesomeIcon.Tag.ToIconString();
+        var lineRight = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
+        var drawList = ImGui.GetWindowDrawList();
+        var background = ImGui.GetColorU32(Theme.PillBackground);
+        var foreground = ImGui.GetColorU32(ImGuiCol.Text);
+        var first = true;
+        var previousRight = 0f;
+
+        foreach (var name in names)
+        {
+            Vector2 iconSize;
+            using (Plugin.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+                iconSize = ImGui.CalcTextSize(icon);
+
+            var textSize = ImGui.CalcTextSize(name);
+            var size = new Vector2(
+                padding.X * 2 + iconSize.X + gap + textSize.X,
+                Math.Max(iconSize.Y, textSize.Y) + padding.Y * 2);
+
+            if (!first && previousRight + spacing.X + size.X <= lineRight)
+                ImGui.SameLine();
+            first = false;
+
+            var min = ImGui.GetCursorScreenPos();
+            ImGui.Dummy(size);
+            var max = min + size;
+            previousRight = max.X;
+
+            drawList.AddRectFilled(min, max, background, size.Y / 2);
+            using (Plugin.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+                drawList.AddText(min + new Vector2(padding.X, (size.Y - iconSize.Y) / 2), foreground, icon);
+            drawList.AddText(min + new Vector2(padding.X + iconSize.X + gap, (size.Y - textSize.Y) / 2), foreground, name);
+        }
     }
 
     // ---- Tasks --------------------------------------------------------------------------------
@@ -473,8 +513,10 @@ public class MainWindow : Window, IDisposable
                 }
 
                 ImGui.SameLine();
-                if (ImGui.Button("Delete"))
+                if (ImGuiComponents.IconButton("##delete", FontAwesomeIcon.Trash))
                     tasks.RemoveLabel(label);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("Delete");
             }
 
             ImGui.PopID();
