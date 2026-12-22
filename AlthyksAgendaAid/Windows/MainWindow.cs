@@ -428,7 +428,7 @@ public class MainWindow : Window, IDisposable
             {
                 TaskState.Done => (FontAwesomeIcon.CheckSquare, Theme.Green),
                 TaskState.InProgress => (FontAwesomeIcon.PlayCircle, Theme.Yellow),
-                _ => (FontAwesomeIcon.Square, due ? Theme.Red : Vector4.One),
+                _ => (FontAwesomeIcon.Square, due ? Theme.Red : Theme.PrimaryText),
             };
 
             ImGui.PushStyleColor(ImGuiCol.Text, color);
