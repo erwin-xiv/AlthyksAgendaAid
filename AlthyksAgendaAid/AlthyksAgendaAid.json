@@ -5,6 +5,10 @@
   "Description": "A Dalamud plugin for Final Fantasy XIV Online.\nCommands: /agenda (alias /aaa)",
   "ApplicableVersion": "any",
   "IconUrl": "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/images/icon.png",
+  "ImageUrls": [
+    "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/images/01-preview-fullview.png",
+    "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/images/02-preview-compact.png"
+  ],
   "Tags": [
     "utility"
   ]
