@@ -37,7 +37,7 @@ internal static class Theme
     /// <summary>Descriptions and metadata.</summary>
     public static readonly Vector4 Dim = SecondaryText;
 
-    public static readonly Vector4 PillBackground = Selected;
+    public static readonly Vector4 PillBackground = Background;
 
     /// <summary>Even lower contrast than <see cref="Dim"/>.</summary>
     public static readonly Vector4 Faint = DisabledText;

@@ -520,6 +520,8 @@ public class MainWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var background = ImGui.GetColorU32(Theme.PillBackground);
         var foreground = ImGui.GetColorU32(ImGuiCol.Text);
+        var iconColor = ImGui.GetColorU32(Theme.Lavender);
+        var outline = ImGui.GetColorU32(Theme.SubtleBorder);
         var first = true;
         var previousRight = 0f;
 
@@ -544,8 +546,9 @@ public class MainWindow : Window, IDisposable
             previousRight = max.X;
 
             drawList.AddRectFilled(min, max, background, size.Y / 2);
+            drawList.AddRect(min, max, outline, size.Y / 2);
             using (Plugin.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
-                drawList.AddText(min + new Vector2(padding.X, (size.Y - iconSize.Y) / 2), foreground, icon);
+                drawList.AddText(min + new Vector2(padding.X, (size.Y - iconSize.Y) / 2), iconColor, icon);
             drawList.AddText(min + new Vector2(padding.X + iconSize.X + gap, (size.Y - textSize.Y) / 2), foreground, name);
         }
     }
