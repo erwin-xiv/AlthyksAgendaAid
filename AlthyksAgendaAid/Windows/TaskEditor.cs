@@ -269,7 +269,6 @@ public class TaskEditor
         ImGui.EndDisabled();
         if (presetLocked && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip("Hold Ctrl to enable saving changes to this preset task");
-        ImGui.EndDisabled();
 
         ImGui.SameLine();
         if (ImGui.Button("Cancel"))
