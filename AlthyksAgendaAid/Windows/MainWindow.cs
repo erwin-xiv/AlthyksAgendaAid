@@ -307,7 +307,7 @@ public class MainWindow : Window, IDisposable
             ImGui.SameLine();
         }
 
-        var title = state == TaskState.Done ? $"{task.Title} (done)" : task.Title;
+        var title = task.Title;
         var buttonSize = new Vector2(ImGui.GetFrameHeight());
         var spacing = ImGui.GetStyle().ItemSpacing.X;
 
