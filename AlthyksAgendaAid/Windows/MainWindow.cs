@@ -299,7 +299,7 @@ public class MainWindow : Window, IDisposable
     {
         if (!compactMode)
         {
-            if (ImGui.Button("New task"))
+            if (Controls.PrimaryButton("New task"))
                 openEditor(null);
             ImGui.Separator();
         }
@@ -547,7 +547,7 @@ public class MainWindow : Window, IDisposable
 
     private void DrawTasks()
     {
-        if (ImGui.Button("New task"))
+        if (Controls.PrimaryButton("New task"))
             openEditor(null);
         ImGui.Separator();
 
