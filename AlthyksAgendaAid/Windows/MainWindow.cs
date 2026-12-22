@@ -686,12 +686,23 @@ public class MainWindow : Window, IDisposable
     private void DrawSettings()
     {
         var config = plugin.Configuration;
-        var show = config.ShowDtrEntry;
-        if (ImGui.Checkbox("Show status bar entry", ref show))
+        Controls.Fieldset("Status bar", () =>
         {
-            config.ShowDtrEntry = show;
-            config.Save();
-            plugin.UpdateDtr();
-        }
+            var show = config.ShowDtrEntry;
+            if (ImGui.Checkbox("Show status bar entry", ref show))
+            {
+                config.ShowDtrEntry = show;
+                config.Save();
+                plugin.UpdateDtr();
+            }
+
+            var colored = config.DtrColoredDetails;
+            if (ImGui.Checkbox("Use colored details", ref colored))
+            {
+                config.DtrColoredDetails = colored;
+                config.Save();
+                plugin.UpdateDtr();
+            }
+        });
     }
 }

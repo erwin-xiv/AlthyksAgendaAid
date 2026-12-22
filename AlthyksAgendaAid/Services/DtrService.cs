@@ -9,9 +9,9 @@ namespace AlthyksAgendaAid.Services;
 public sealed class DtrService : IDisposable
 {
     private const string EntryTitle = "Althyk's Agenda Aid";
-    private const ushort GreenColor = 45;
-    private const ushort RedColor = 17;
-    private const ushort YellowColor = 25;
+    private const ushort DoneTodosColor = 43;
+    private const ushort DueTodosColor = 17;
+    private const ushort InProgressTodosColor = 22;
 
     // Game glyphs (private use area of the FFXIV font).
     private const string OpenPrefix = "\ue05c";
@@ -43,19 +43,21 @@ public sealed class DtrService : IDisposable
         var counts = tasks.GetCounts();
         var builder = new SeStringBuilder();
 
+        var colored = configuration.DtrColoredDetails;
+
         if (counts.Due > 0)
-            builder.AddUiForeground($"{OpenPrefix} {counts.Open} ({counts.Due})", RedColor);
+            AddDetail(builder, $"{OpenPrefix} {counts.Open} ({counts.Due})", DueTodosColor, colored);
         else
             builder.AddText($"{OpenPrefix} {counts.Open}");
 
         builder.AddText(" ");
         if (counts.InProgress > 0)
         {
-            builder.AddUiForeground($"{InProgressOpen} {counts.InProgress} {InProgressClose}", YellowColor);
+            AddDetail(builder, $"{InProgressOpen} {counts.InProgress} {InProgressClose}", InProgressTodosColor, colored);
             builder.AddText(" ");
         }
 
-        builder.AddUiForeground($"{DonePrefix} {counts.Done}", GreenColor);
+        AddDetail(builder, $"{DonePrefix} {counts.Done}", DoneTodosColor, colored);
 
         entry.Text = builder.Build();
 
@@ -71,6 +73,14 @@ public sealed class DtrService : IDisposable
             lastTooltip = tooltip;
             entry.Tooltip = new SeStringBuilder().AddText(tooltip).Build();
         }
+    }
+
+    private static void AddDetail(SeStringBuilder builder, string text, ushort color, bool colored)
+    {
+        if (colored)
+            builder.AddUiForeground(text, color);
+        else
+            builder.AddText(text);
     }
 
     public void Dispose() => entry.Remove();

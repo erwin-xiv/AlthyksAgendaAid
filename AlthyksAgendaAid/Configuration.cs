@@ -21,6 +21,9 @@ public class Configuration : IPluginConfiguration
 
     public bool ShowDtrEntry { get; set; } = true;
 
+    /// <summary>Status bar entry: colour the due, in-progress and done counts.</summary>
+    public bool DtrColoredDetails { get; set; } = true;
+
     /// <summary>Whether the main window was visible when the plugin was last unloaded.</summary>
     public bool MainWindowOpen { get; set; }
 
