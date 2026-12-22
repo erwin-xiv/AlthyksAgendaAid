@@ -7,7 +7,7 @@ namespace AlthyksAgendaAid.Windows;
 /// Pushes the fixed "Althyk - The Keeper" style around all of the plugin's windows, so that the theme selected in
 /// Dalamud's settings has no influence on the plugin's appearance. Nothing is read from <c>ImGui.GetStyle()</c>.
 ///
-/// Step 3: four core colours. Further colours and style variables follow in later steps.
+/// Step 4a: text and background colours plus frames, buttons and headers. More colours and style variables follow in later steps.
 /// </summary>
 internal static class DefaultStyle
 {
@@ -20,6 +20,21 @@ internal static class DefaultStyle
         (ImGuiCol.TextDisabled, Theme.DisabledText),
         (ImGuiCol.WindowBg, Theme.Surface),
         (ImGuiCol.PopupBg, Theme.Elevated),
+
+        // Frames (inputs, combo boxes, checkboxes)
+        (ImGuiCol.FrameBg, Theme.Elevated),
+        (ImGuiCol.FrameBgHovered, Theme.Selected),
+        (ImGuiCol.FrameBgActive, Theme.Selected),
+
+        // Buttons
+        (ImGuiCol.Button, Theme.Elevated),
+        (ImGuiCol.ButtonHovered, Theme.Selected),
+        (ImGuiCol.ButtonActive, Theme.Amethyst),
+
+        // Headers (selectables, list entries)
+        (ImGuiCol.Header, Theme.Selected with { W = 0.6f }),
+        (ImGuiCol.HeaderHovered, Theme.Selected),
+        (ImGuiCol.HeaderActive, Theme.Amethyst),
     ];
 
     /// <summary>Pushes the style. Must be followed by exactly one <see cref="Pop"/> after a successful draw.</summary>
