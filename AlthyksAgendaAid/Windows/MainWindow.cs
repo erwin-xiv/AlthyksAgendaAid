@@ -64,7 +64,7 @@ public class MainWindow : Window, IDisposable
 
         modeButton = new TitleBarButton
         {
-            Icon = FontAwesomeIcon.WindowMinimize,
+            Icon = FontAwesomeIcon.MinusSquare,
             Click = _ => ToggleMinimized(),
             ShowTooltip = () => ImGui.SetTooltip(minimized ? "Switch to maximalized view" : "Switch to minimalized view"),
         };
@@ -114,7 +114,7 @@ public class MainWindow : Window, IDisposable
     /// <summary>Updates the title bar button and the size limits to match the current display mode.</summary>
     private void ApplyDisplayMode()
     {
-        modeButton.Icon = minimized ? FontAwesomeIcon.WindowMaximize : FontAwesomeIcon.WindowMinimize;
+        modeButton.Icon = minimized ? FontAwesomeIcon.ExpandArrowsAlt : FontAwesomeIcon.MinusSquare;
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = minimized ? new Vector2(200, 80) : new Vector2(420, 250),
