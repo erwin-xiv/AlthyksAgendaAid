@@ -8,7 +8,7 @@ namespace AlthyksAgendaAid.Windows;
 /// Pushes the fixed "Althyk - The Keeper" style around all of the plugin's windows, so that the theme selected in
 /// Dalamud's settings has no influence on the plugin's appearance. Nothing is read from <c>ImGui.GetStyle()</c>.
 ///
-/// Step 6b: colours, float variables plus padding and spacing. More colours and style variables follow in later steps.
+/// Step 6c: colours, float variables, padding, spacing and text alignment. More colours and style variables follow in later steps.
 /// </summary>
 internal static class DefaultStyle
 {
@@ -101,6 +101,14 @@ internal static class DefaultStyle
         (ImGuiStyleVar.CellPadding, new Vector2(4f, 2f)),
     ];
 
+    // Alignments are ratios, not pixels: not scaled.
+    private static readonly (ImGuiStyleVar Target, Vector2 Value)[] Alignments =
+    [
+        (ImGuiStyleVar.WindowTitleAlign, new Vector2(0f, 0.5f)),
+        (ImGuiStyleVar.ButtonTextAlign, new Vector2(0.5f, 0.5f)),
+        (ImGuiStyleVar.SelectableTextAlign, new Vector2(0f, 0f)),
+    ];
+
     /// <summary>Pushes the style. Must be followed by exactly one <see cref="Pop"/> after a successful draw.</summary>
     public static void Push()
     {
@@ -129,6 +137,12 @@ internal static class DefaultStyle
         foreach (var (target, value) in Vectors)
         {
             ImGui.PushStyleVar(target, value * scale);
+            pushedVars++;
+        }
+
+        foreach (var (target, value) in Alignments)
+        {
+            ImGui.PushStyleVar(target, value);
             pushedVars++;
         }
     }
