@@ -9,9 +9,9 @@ internal readonly struct ImRaiiChild : IDisposable
 {
     private ImRaiiChild(bool _) { }
 
-    public static ImRaiiChild Begin(string id, Vector2 size)
+    public static ImRaiiChild Begin(string id, Vector2 size, ImGuiWindowFlags flags = ImGuiWindowFlags.None)
     {
-        ImGui.BeginChild(id, size);
+        ImGui.BeginChild(id, size, false, flags);
         return new ImRaiiChild(true);
     }
 

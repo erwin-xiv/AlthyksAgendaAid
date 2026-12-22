@@ -223,14 +223,14 @@ public class MainWindow : Window, IDisposable
         var buttonSize = new Vector2(32, 32) * ImGuiHelpers.GlobalScale;
         var width = buttonSize.X + ImGui.GetStyle().WindowPadding.X;
 
-        using (ImRaiiChild.Begin("##sidebar", new Vector2(width, height)))
+        using (ImRaiiChild.Begin("##sidebar", new Vector2(width, height), ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
         {
             SidebarButton(Section.Overview, FontAwesomeIcon.HourglassHalf, "Overview", buttonSize);
             SidebarButton(Section.Tasks, FontAwesomeIcon.ListUl, "Tasks", buttonSize);
             SidebarButton(Section.Labels, FontAwesomeIcon.Tag, "Labels", buttonSize);
 
             // Settings sits at the bottom.
-            var remaining = ImGui.GetContentRegionAvail().Y - buttonSize.Y;
+            var remaining = ImGui.GetContentRegionAvail().Y - buttonSize.Y - ImGui.GetStyle().ItemSpacing.Y;
             if (remaining > 0)
                 ImGui.Dummy(new Vector2(0, remaining));
             SidebarButton(Section.Settings, FontAwesomeIcon.Cog, "Settings", buttonSize);
