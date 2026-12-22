@@ -340,7 +340,7 @@ public class MainWindow : Window, IDisposable
     private static bool LabelFirstCombo(string label, string id, float width, ref int index, string[] items)
     {
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(label);
+        ImGui.TextColored(Theme.Dim, label);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(width);
         return ImGui.Combo(id, ref index, items, items.Length);
@@ -351,7 +351,7 @@ public class MainWindow : Window, IDisposable
     {
         var changed = false;
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(caption);
+        ImGui.TextColored(Theme.Dim, caption);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(width);
         if (ImGui.BeginCombo(id, labelId == Guid.Empty ? "Any" : tasks.GetLabel(labelId).Name))
@@ -487,7 +487,11 @@ public class MainWindow : Window, IDisposable
 
         ImGui.Indent();
         if (!string.IsNullOrWhiteSpace(task.Description))
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Dim);
             ImGui.TextWrapped(task.Description);
+            ImGui.PopStyleColor();
+        }
 
         if (task.LabelIds.Count > 0)
             DrawLabelPills(task.LabelIds.Select(id => tasks.GetLabel(id).Name));
