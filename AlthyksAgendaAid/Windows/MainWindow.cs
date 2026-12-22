@@ -288,7 +288,7 @@ public class MainWindow : Window, IDisposable
 
         ImGui.SetCursorPos(new Vector2(start.X + (blockWidth - iconSize.X) / 2, start.Y));
         using (waitingIconFont.Push())
-            ImGui.TextColored(Theme.Dim, icon);
+            ImGui.TextColored(Theme.Bronze, icon);
 
         ImGui.SetCursorPos(new Vector2(start.X + (blockWidth - textSize.X) / 2, start.Y + iconSize.Y + gap));
         ImGui.PushTextWrapPos(ImGui.GetCursorPos().X + wrapWidth);
