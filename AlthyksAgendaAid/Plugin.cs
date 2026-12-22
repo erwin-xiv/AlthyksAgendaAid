@@ -56,7 +56,7 @@ public sealed class Plugin : IDalamudPlugin
             HelpMessage = $"Alias for {CommandName}.",
         });
 
-        PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
         PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
         Framework.Update += OnFrameworkUpdate;
@@ -65,7 +65,7 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         Framework.Update -= OnFrameworkUpdate;
-        PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
 
@@ -76,6 +76,26 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.RemoveHandler(CommandName);
         CommandManager.RemoveHandler(CommandAlias);
+    }
+
+    /// <summary>
+    /// Draws all windows inside the plugin's own style scope. An exception is logged and the style is deliberately
+    /// not popped afterwards: popping while ImGui is in an unbalanced state crashes the whole client.
+    /// </summary>
+    private void Draw()
+    {
+        DefaultStyle.Push();
+        try
+        {
+            WindowSystem.Draw();
+        }
+        catch (System.Exception ex)
+        {
+            Log.Error(ex, "Drawing failed ({State}); style scope left as is.", DefaultStyle.Describe());
+            throw;
+        }
+
+        DefaultStyle.Pop();
     }
 
     private void OnFrameworkUpdate(IFramework framework)
