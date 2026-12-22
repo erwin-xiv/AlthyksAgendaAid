@@ -21,11 +21,14 @@ public class TaskEditorWindow : Window, IDisposable
     {
         this.tasks = tasks;
 
-        Size = new Vector2(520, 320);
+        // The editor keeps its button row at the bottom and scrolls its form itself, so the window must not scroll.
+        Flags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+
+        Size = new Vector2(520, 380);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(380, 280),
+            MinimumSize = new Vector2(520, 380),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
     }

@@ -125,8 +125,96 @@ public class TaskEditor
     public bool Draw()
     {
         var close = false;
+        var style = ImGui.GetStyle();
 
+        // Tasks without repetition belong to a character, so one has to be logged in to save them.
+        var needsCharacter = !repeats && existing?.OwnerCharacterId is null && !tasks.IsLoggedIn;
 
+        // The footer (separator, hints, button row) keeps its place at the bottom of the window; only the form above
+        // it scrolls, and only if the window is too small for it.
+        var spacing = style.ItemSpacing.Y;
+        var footerLines = (needsCharacter ? 1 : 0) + (importError is not null ? 1 : 0);
+        var footerHeight = spacing + 1 + spacing + footerLines * (ImGui.GetTextLineHeight() + spacing) + ImGui.GetFrameHeight();
+
+        bool dueValid, endValid, timeValid;
+        using (ImRaiiChild.Begin("##form", new System.Numerics.Vector2(0, -footerHeight)))
+            DrawForm(out dueValid, out endValid, out timeValid);
+
+        ImGui.Separator();
+
+        if (needsCharacter)
+            ImGui.TextColored(Theme.Red, "Log in to a character to save a task without repetition.");
+
+        if (importError is not null)
+            ImGui.TextColored(Theme.Red, importError);
+
+        // Preset tasks are managed by the plugin; changing them needs Control as a safeguard.
+        var presetLocked = existing is not null && PresetTasks.IsPresetId(existing.Id) && !ImGui.GetIO().KeyCtrl;
+
+        // The button row is right-aligned.
+        string[] buttonLabels = existing is not null
+            ? ["Save", "Cancel", "Export to clipboard", "Delete"]
+            : ["Save", "Cancel", "Import from clipboard"];
+        var buttonsWidth = buttonLabels.Sum(l => ImGui.CalcTextSize(l).X + style.FramePadding.X * 2)
+            + style.ItemSpacing.X * (buttonLabels.Length - 1);
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - buttonsWidth));
+
+        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid && !needsCharacter && !presetLocked;
+        ImGui.BeginDisabled(!canSave);
+        if (ImGui.Button("Save"))
+        {
+            Apply();
+            close = true;
+        }
+        ImGui.EndDisabled();
+        if (presetLocked && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip("Hold Ctrl to enable saving changes to this preset task");
+
+        ImGui.SameLine();
+        if (ImGui.Button("Cancel"))
+            close = true;
+
+        if (existing is not null)
+        {
+            // Export the values currently entered in the form; only possible while they are valid.
+            ImGui.SameLine();
+            ImGui.BeginDisabled(string.IsNullOrWhiteSpace(title) || !dueValid || !endValid || !timeValid);
+            if (ImGui.Button("Export to clipboard"))
+                ExportToClipboard();
+            ImGui.EndDisabled();
+
+            ImGui.SameLine();
+            // Deleting is only possible while Control is held.
+            // Preset tasks come back with every launch, so they cannot be deleted; hide them instead.
+            var isPreset = PresetTasks.IsPresetId(existing.Id);
+            ImGui.BeginDisabled(isPreset || !ImGui.GetIO().KeyCtrl);
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Red);
+            var delete = ImGui.Button("Delete");
+            ImGui.PopStyleColor();
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip(isPreset
+                    ? "Preset tasks cannot be deleted. Hide them instead."
+                    : "Hold Ctrl to enable deleting this task");
+            if (delete)
+            {
+                tasks.RemoveTask(existing);
+                close = true;
+            }
+        }
+        else
+        {
+            ImGui.SameLine();
+            if (ImGui.Button("Import from clipboard"))
+                ImportFromClipboard();
+        }
+
+        return close;
+    }
+
+    /// <summary>Draws all form fields; reports whether the entered dates and time are valid.</summary>
+    private void DrawForm(out bool dueValid, out bool endValid, out bool timeValid)
+    {
         // Captions sit in a fixed column to the left of their inputs.
         var column = ImGui.CalcTextSize("Description").X + ImGui.GetStyle().ItemSpacing.X * 2;
 
@@ -168,7 +256,7 @@ public class TaskEditor
         ImGui.EndDisabled();
 
         ImGui.Checkbox("Due date", ref hasDue);
-        var dueValid = true;
+        dueValid = true;
         if (hasDue)
         {
             ImGui.SameLine();
@@ -183,8 +271,8 @@ public class TaskEditor
         }
 
         ImGui.Checkbox("Repeat", ref repeats);
-        var endValid = true;
-        var timeValid = true;
+        endValid = true;
+        timeValid = true;
         if (repeats)
         {
             ImGui.Text("Every");
@@ -248,72 +336,6 @@ public class TaskEditor
                 }
             }
         }
-
-        ImGui.Separator();
-
-        // Tasks without repetition belong to a character, so one has to be logged in to save them.
-        var needsCharacter = !repeats && existing?.OwnerCharacterId is null && !tasks.IsLoggedIn;
-        if (needsCharacter)
-            ImGui.TextColored(Theme.Red, "Log in to a character to save a task without repetition.");
-
-        // Preset tasks are managed by the plugin; changing them needs Control as a safeguard.
-        var presetLocked = existing is not null && PresetTasks.IsPresetId(existing.Id) && !ImGui.GetIO().KeyCtrl;
-
-        var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid && !needsCharacter && !presetLocked;
-        ImGui.BeginDisabled(!canSave);
-        if (ImGui.Button("Save"))
-        {
-            Apply();
-            close = true;
-        }
-        ImGui.EndDisabled();
-        if (presetLocked && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Hold Ctrl to enable saving changes to this preset task");
-
-        ImGui.SameLine();
-        if (ImGui.Button("Cancel"))
-            close = true;
-
-        if (existing is not null)
-        {
-            // Export the values currently entered in the form; only possible while they are valid.
-            ImGui.SameLine();
-            ImGui.BeginDisabled(string.IsNullOrWhiteSpace(title) || !dueValid || !endValid || !timeValid);
-            if (ImGui.Button("Export to clipboard"))
-                ExportToClipboard();
-            ImGui.EndDisabled();
-
-            ImGui.SameLine();
-            // Deleting is only possible while Control is held.
-            // Preset tasks come back with every launch, so they cannot be deleted; hide them instead.
-            var isPreset = PresetTasks.IsPresetId(existing.Id);
-            ImGui.BeginDisabled(isPreset || !ImGui.GetIO().KeyCtrl);
-            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Red);
-            var delete = ImGui.Button("Delete");
-            ImGui.PopStyleColor();
-            ImGui.EndDisabled();
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip(isPreset
-                    ? "Preset tasks cannot be deleted. Hide them instead."
-                    : "Hold Ctrl to enable deleting this task");
-            if (delete)
-            {
-                tasks.RemoveTask(existing);
-                close = true;
-            }
-        }
-
-        if (existing is null)
-        {
-            ImGui.SameLine();
-            if (ImGui.Button("Import from clipboard"))
-                ImportFromClipboard();
-        }
-
-        if (importError is not null)
-            ImGui.TextColored(Theme.Red, importError);
-
-        return close;
     }
 
     private static void Caption(string text, float column)
