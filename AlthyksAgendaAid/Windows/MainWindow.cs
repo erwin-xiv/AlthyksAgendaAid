@@ -182,7 +182,7 @@ public class MainWindow : Window, IDisposable
     private void ApplyDisplayMode()
     {
         RestoreSizeForMode();
-        modeButton.Icon = compactMode ? FontAwesomeIcon.ExpandArrowsAlt : FontAwesomeIcon.MinusSquare;
+        modeButton.Icon = compactMode ? FontAwesomeIcon.PlusSquare : FontAwesomeIcon.MinusSquare;
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = compactMode ? new Vector2(200, 80) : new Vector2(420, 250),
