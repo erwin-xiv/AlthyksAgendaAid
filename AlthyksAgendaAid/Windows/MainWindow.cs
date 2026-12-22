@@ -238,7 +238,10 @@ public class MainWindow : Window, IDisposable
     {
         var selected = section == target;
         if (selected)
-            ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, Theme.Selected);
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Gold);
+        }
 
         if (ImGuiComponents.IconButton($"##nav{target}", icon, null, null, null, size))
         {
@@ -246,7 +249,7 @@ public class MainWindow : Window, IDisposable
         }
 
         if (selected)
-            ImGui.PopStyleColor();
+            ImGui.PopStyleColor(2);
 
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(tooltip);
