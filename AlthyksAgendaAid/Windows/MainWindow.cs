@@ -411,11 +411,21 @@ public class MainWindow : Window, IDisposable
         var cardWidth = ImGui.GetContentRegionAvail().X;
         if (cardHeights.TryGetValue(task.Id, out var cardHeight))
         {
-            ImGui.GetWindowDrawList().AddRectFilled(
-                cardMin,
-                cardMin + new Vector2(cardWidth, cardHeight),
-                ImGui.GetColorU32(due ? Theme.Selected : Theme.Elevated),
-                4 * scale);
+            var cardMax = cardMin + new Vector2(cardWidth, cardHeight);
+            var cardDrawList = ImGui.GetWindowDrawList();
+            if (state == TaskState.Done)
+            {
+                // Completed: recedes into the window surface and is only outlined.
+                cardDrawList.AddRect(cardMin, cardMax, ImGui.GetColorU32(Theme.SubtleBorder), 4 * scale);
+            }
+            else
+            {
+                cardDrawList.AddRectFilled(
+                    cardMin,
+                    cardMax,
+                    ImGui.GetColorU32(due ? Theme.Selected : Theme.Elevated),
+                    4 * scale);
+            }
         }
 
         ImGui.SetCursorPos(ImGui.GetCursorPos() + pad);
@@ -466,6 +476,8 @@ public class MainWindow : Window, IDisposable
         ImGui.PushTextWrapPos(groupX - spacing);
         if (due)
             ImGui.TextColored(Theme.Red, $"{title}  - due {task.DueDate:yyyy-MM-dd}!");
+        else if (state == TaskState.Done)
+            ImGui.TextColored(Theme.Dim, title);
         else
             ImGui.TextUnformatted(title);
         ImGui.PopTextWrapPos();
