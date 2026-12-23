@@ -75,4 +75,115 @@
     <UpdateRepoJson ManifestPath="$(PackagerOutputDir)$(AssemblyName).json" RepoJsonPath="$(DistDir)repo.json" />
   </Target>
 
+
+  <!--
+    Translation check: de.json and fr.json must have exactly the keys of en.json (the reference) with the same
+    placeholders, no key may be defined twice, and every key used as a literal in Loc.T/Loc.Id/Loc.Plural calls
+    must exist in en.json. Fails the build otherwise.
+  -->
+  <UsingTask TaskName="CheckTranslations" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <LocalizationDir ParameterType="System.String" Required="true" />
+      <SourceDir ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var entry = new Regex("^\\s*\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*,?\\s*$");
+        var placeholder = new Regex("\\{(\\d+)\\}");
+        var errors = 0;
+        Action<string, int, string> Err = (file, line, message) => Log.LogError(null, null, null, file, line, 0, 0, 0, message);
+
+        Func<string, Dictionary<string, string>> load = language =>
+        {
+            var table = new Dictionary<string, string>();
+            var path = Path.Combine(LocalizationDir, language + ".json");
+            var lineNumber = 0;
+            foreach (var line in File.ReadAllLines(path))
+            {
+                lineNumber++;
+                var m = entry.Match(line);
+                if (!m.Success)
+                {
+                    if (line.Trim().Length > 1)
+                    {
+                        Err(path, lineNumber, "Unrecognised line (one \"key\": \"value\" per line expected).");
+                        errors++;
+                    }
+
+                    continue;
+                }
+
+                if (table.ContainsKey(m.Groups[1].Value))
+                {
+                    Err(path, lineNumber, "Duplicate key " + m.Groups[1].Value + ".");
+                    errors++;
+                }
+
+                table[m.Groups[1].Value] = m.Groups[2].Value;
+            }
+
+            return table;
+        };
+
+        Func<string, string> placeholders = value =>
+            string.Join(",", placeholder.Matches(value).Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x));
+
+        var english = load("en");
+        foreach (var language in new[] { "de", "fr" })
+        {
+            var path = Path.Combine(LocalizationDir, language + ".json");
+            var table = load(language);
+            foreach (var key in english.Keys.Where(k => !table.ContainsKey(k)))
+            {
+                Err(path, 0, "Missing translation for key " + key + ".");
+                errors++;
+            }
+
+            foreach (var key in table.Keys.Where(k => !english.ContainsKey(k)))
+            {
+                Err(path, 0, "Key " + key + " does not exist in en.json.");
+                errors++;
+            }
+
+            foreach (var pair in table.Where(p => english.ContainsKey(p.Key)))
+            {
+                if (placeholders(pair.Value) != placeholders(english[pair.Key]))
+                {
+                    Err(path, 0, "Placeholders of " + pair.Key + " differ from en.json: {" + placeholders(pair.Value) + "} instead of {" + placeholders(english[pair.Key]) + "}.");
+                    errors++;
+                }
+            }
+        }
+
+        var used = new Regex("Loc\\.(T|Id|Plural)\\(\\s*\"([^\"]+)\"");
+        foreach (var file in Directory.GetFiles(SourceDir, "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) || file.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
+                continue;
+
+            foreach (Match m in used.Matches(File.ReadAllText(file)))
+            {
+                var key = m.Groups[2].Value;
+                var required = m.Groups[1].Value == "Plural" ? key + "_other" : key;
+                if (!english.ContainsKey(required))
+                {
+                    Err(file, 0, "Translation key " + required + " is used in code but missing in en.json.");
+                    errors++;
+                }
+            }
+        }
+
+        return errors == 0;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="CheckTranslations" BeforeTargets="CoreCompile">
+    <CheckTranslations LocalizationDir="$(MSBuildProjectDirectory)\Localization" SourceDir="$(MSBuildProjectDirectory)" />
+  </Target>
 </Project>
