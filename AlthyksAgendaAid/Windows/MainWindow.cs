@@ -696,6 +696,17 @@ public class MainWindow : Window, IDisposable
     private void DrawSettings()
     {
         var config = plugin.Configuration;
+
+        Controls.Fieldset(Loc.T("settings.language"), () =>
+        {
+            // Languages are named in their own language, so they stay readable whatever is selected.
+            string[] items = [Loc.T("settings.language.auto"), "English", "Deutsch", "Français"];
+            var selected = (int)config.Language;
+            ImGui.SetNextItemWidth(Controls.ComboWidth(items));
+            if (ImGui.Combo("##language", ref selected, items, items.Length))
+                plugin.SetLanguage((LanguageSetting)selected);
+        });
+
         Controls.Fieldset(Loc.T("settings.statusbar"), () =>
         {
             var show = config.ShowDtrEntry;

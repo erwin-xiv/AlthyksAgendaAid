@@ -32,13 +32,16 @@ public sealed class Plugin : IDalamudPlugin
     private MainWindow MainWindow { get; }
     private TaskEditorWindow TaskEditorWindow { get; }
 
+    private readonly CommandInfo commandInfo;
+    private readonly CommandInfo aliasInfo;
+
     private long lastUpdate;
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        Loc.Initialize(Loc.FromClient(ClientState.ClientLanguage));
+        Loc.Initialize(Loc.Resolve(Configuration.Language, ClientState.ClientLanguage));
 
         tasks = new TaskService(Configuration);
         tasks.SyncPresetTasks();
@@ -50,14 +53,11 @@ public sealed class Plugin : IDalamudPlugin
 
         dtr = new DtrService(Configuration, tasks, ToggleMainUiOnOverview);
 
-        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
-        {
-            HelpMessage = Loc.T("cmd.help", DisplayName, CommandName),
-        });
-        CommandManager.AddHandler(CommandAlias, new CommandInfo(OnCommand)
-        {
-            HelpMessage = Loc.T("cmd.alias", CommandName),
-        });
+        commandInfo = new CommandInfo(OnCommand);
+        aliasInfo = new CommandInfo(OnCommand);
+        UpdateCommandHelp();
+        CommandManager.AddHandler(CommandName, commandInfo);
+        CommandManager.AddHandler(CommandAlias, aliasInfo);
 
         PluginInterface.UiBuilder.Draw += Draw;
         PluginInterface.UiBuilder.OpenMainUi += OpenMainUi;
@@ -120,6 +120,11 @@ public sealed class Plugin : IDalamudPlugin
             case "settings":
                 OpenSettings();
                 break;
+            case "keys":
+                // Debug aid: show the translation keys instead of the texts (not saved).
+                Loc.ShowKeys = !Loc.ShowKeys;
+                RefreshLanguage();
+                break;
             default:
                 ToggleMainUiOnOverview();
                 break;
@@ -127,6 +132,28 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     public void UpdateDtr() => dtr.Update();
+
+    /// <summary>Applies the language chosen in the settings and refreshes the texts that are not drawn every frame.</summary>
+    public void SetLanguage(LanguageSetting setting)
+    {
+        Configuration.Language = setting;
+        Configuration.Save();
+        Loc.SetLanguage(Loc.Resolve(setting, ClientState.ClientLanguage));
+        RefreshLanguage();
+    }
+
+    private void RefreshLanguage()
+    {
+        UpdateCommandHelp();
+        TaskEditorWindow.RefreshTitle();
+        dtr.Update();
+    }
+
+    private void UpdateCommandHelp()
+    {
+        commandInfo.HelpMessage = Loc.T("cmd.help", DisplayName, CommandName);
+        aliasInfo.HelpMessage = Loc.T("cmd.alias", CommandName);
+    }
 
     public void ToggleMainUi() => MainWindow.Toggle();
 

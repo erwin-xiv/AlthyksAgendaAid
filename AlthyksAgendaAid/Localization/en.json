@@ -69,6 +69,8 @@
   "labels.add": "Add label",
   "labels.preset": "{0} (preset)",
 
+  "settings.language": "Language",
+  "settings.language.auto": "Automatic (game language)",
   "settings.statusbar": "Status bar",
   "settings.show_dtr": "Show status bar entry",
   "settings.dtr_colored": "Use colored details",

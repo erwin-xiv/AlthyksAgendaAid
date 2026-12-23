@@ -19,6 +19,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Task progress per character (content id), keyed by task id.</summary>
     public Dictionary<ulong, Dictionary<Guid, TaskProgress>> Progress { get; set; } = [];
 
+    /// <summary>Plugin language; Auto follows the game client language (English if unsupported).</summary>
+    public Localization.LanguageSetting Language { get; set; } = Localization.LanguageSetting.Auto;
+
     public bool ShowDtrEntry { get; set; } = true;
 
     /// <summary>Status bar entry: colour the due, in-progress and done counts.</summary>

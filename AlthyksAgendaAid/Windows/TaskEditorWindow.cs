@@ -17,6 +17,7 @@ public class TaskEditorWindow : Window, IDisposable
 
     private readonly TaskService tasks;
     private TaskEditor? editor;
+    private bool isNew = true;
 
     public TaskEditorWindow(TaskService tasks)
         : base(NewTitle)
@@ -37,11 +38,15 @@ public class TaskEditorWindow : Window, IDisposable
 
     public void Dispose() { }
 
+    /// <summary>Re-reads the window title, e.g. after the language changed.</summary>
+    public void RefreshTitle() => WindowName = isNew ? NewTitle : EditTitle;
+
     /// <summary>Opens the window for a new task (<c>null</c>) or for editing the given task.</summary>
     public void Show(TaskItem? task)
     {
         editor = new TaskEditor(tasks, task);
-        WindowName = task is null ? NewTitle : EditTitle;
+        isNew = task is null;
+        RefreshTitle();
         IsOpen = true;
     }
 

@@ -69,6 +69,8 @@
   "labels.add": "Label hinzufügen",
   "labels.preset": "{0} (Vorgabe)",
 
+  "settings.language": "Sprache",
+  "settings.language.auto": "Automatisch (Spielsprache)",
   "settings.statusbar": "Statusleiste",
   "settings.show_dtr": "Eintrag in der Statusleiste anzeigen",
   "settings.dtr_colored": "Farbige Details verwenden",

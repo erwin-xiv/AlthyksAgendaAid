@@ -69,6 +69,8 @@
   "labels.add": "Ajouter une étiquette",
   "labels.preset": "{0} (prédéfinie)",
 
+  "settings.language": "Langue",
+  "settings.language.auto": "Automatique (langue du jeu)",
   "settings.statusbar": "Barre d'état",
   "settings.show_dtr": "Afficher l'entrée dans la barre d'état",
   "settings.dtr_colored": "Utiliser des détails colorés",

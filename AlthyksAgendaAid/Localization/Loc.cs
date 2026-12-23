@@ -8,6 +8,16 @@ using Newtonsoft.Json;
 
 namespace AlthyksAgendaAid.Localization;
 
+/// <summary>The language choice stored in the settings.</summary>
+public enum LanguageSetting
+{
+    /// <summary>Follow the game client language.</summary>
+    Auto = 0,
+    English = 1,
+    German = 2,
+    French = 3,
+}
+
 public enum Language
 {
     English = 0,
@@ -35,6 +45,18 @@ public static class Loc
         ClientLanguage.German => Language.German,
         ClientLanguage.French => Language.French,
         _ => Language.English,
+    };
+
+    /// <summary>Debug aid: show the translation keys instead of the texts.</summary>
+    public static bool ShowKeys { get; set; }
+
+    /// <summary>The language to use for a setting; <see cref="LanguageSetting.Auto"/> follows the game client.</summary>
+    public static Language Resolve(LanguageSetting setting, ClientLanguage client) => setting switch
+    {
+        LanguageSetting.English => Language.English,
+        LanguageSetting.German => Language.German,
+        LanguageSetting.French => Language.French,
+        _ => FromClient(client),
     };
 
     /// <summary>Loads the tables and selects <paramref name="language"/>.</summary>
@@ -77,6 +99,9 @@ public static class Loc
 
     public static string T(string key)
     {
+        if (ShowKeys)
+            return key;
+
         if (Tables.TryGetValue(Current, out var table) && table.TryGetValue(key, out var text))
             return text;
         if (Tables.TryGetValue(Language.English, out var english) && english.TryGetValue(key, out text))
