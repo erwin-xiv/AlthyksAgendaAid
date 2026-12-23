@@ -125,8 +125,8 @@ public class MainWindow : Window, IDisposable
 
     // ---- Per-mode window size -------------------------------------------------------------------
 
-    private static readonly Vector2 DefaultFullViewSize = new(620, 400);
-    private static readonly Vector2 DefaultCompactSize = new(320, 220);
+    private static readonly Vector2 DefaultFullViewSize = new(540, 430);
+    private static readonly Vector2 DefaultCompactSize = new(350, 430);
 
     /// <summary>Window size from the last drawn frame; used to remember the size of the mode being left.</summary>
     private Vector2 lastSize;
