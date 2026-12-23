@@ -16,6 +16,8 @@
   <ItemGroup>
     <!-- Plugin manifest, consumed by DalamudPackager -->
     <None Include="AlthyksAgendaAid.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Translation tables (en, de, fr), read by Localization/Loc.cs -->
+    <EmbeddedResource Include="Localization\*.json" />
   </ItemGroup>
 
   <!--

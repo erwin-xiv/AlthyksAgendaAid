@@ -1,3 +1,4 @@
+using AlthyksAgendaAid.Localization;
 using AlthyksAgendaAid.Services;
 using AlthyksAgendaAid.Windows;
 using Dalamud.Game.Command;
@@ -36,6 +37,8 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+
+        Loc.Initialize(Loc.FromClient(ClientState.ClientLanguage));
 
         tasks = new TaskService(Configuration);
         tasks.SyncPresetTasks();
