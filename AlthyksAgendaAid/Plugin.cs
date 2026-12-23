@@ -45,7 +45,7 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(TaskEditorWindow);
         WindowSystem.AddWindow(MainWindow);
 
-        dtr = new DtrService(Configuration, tasks, ToggleMainUi);
+        dtr = new DtrService(Configuration, tasks, ToggleMainUiOnOverview);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
@@ -57,7 +57,7 @@ public sealed class Plugin : IDalamudPlugin
         });
 
         PluginInterface.UiBuilder.Draw += Draw;
-        PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
+        PluginInterface.UiBuilder.OpenMainUi += OpenMainUi;
         PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
         Framework.Update += OnFrameworkUpdate;
     }
@@ -66,7 +66,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         Framework.Update -= OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw -= Draw;
-        PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
+        PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
 
         WindowSystem.RemoveAllWindows();
@@ -136,5 +136,6 @@ public sealed class Plugin : IDalamudPlugin
             MainWindow.Show(Section.Overview);
     }
 
+    public void OpenMainUi() => MainWindow.Show(Section.Overview);
     public void OpenSettings() => MainWindow.Show(Section.Settings);
 }
