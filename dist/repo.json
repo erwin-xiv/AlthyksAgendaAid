@@ -3,7 +3,7 @@
     "Author": "erwin-xiv",
     "Name": "Althyk's Agenda Aid",
     "InternalName": "AlthyksAgendaAid",
-    "AssemblyVersion": "1.0.0.0",
+    "AssemblyVersion": "1.1.0.0",
     "TestingAssemblyVersion": null,
     "Description": "A Dalamud plugin for Final Fantasy XIV Online.\nCommands: /agenda (alias /aaa)",
     "Punchline": "Keep your agenda in order.",
@@ -22,7 +22,7 @@
     "IsTestingExclusive": false,
     "LoadPriority": 0,
     "Changelog": "",
-    "LastUpdate": "1797969561",
+    "LastUpdate": "1798024736",
     "DownloadLinkInstall": "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/dist/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/dist/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/erwin-xiv/AlthyksAgendaAid/main/dist/latest.zip"
