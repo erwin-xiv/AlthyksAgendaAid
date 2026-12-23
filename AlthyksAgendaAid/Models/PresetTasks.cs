@@ -15,7 +15,7 @@ public static class PresetTasks
     public const string IdPrefix = "00000000-0000-0000-0001-";
 
     /// <summary>Bump when the definitions below change, so that existing installations pick the changes up.</summary>
-    public const int Revision = 1;
+    public const int Revision = 2;
 
     /// <param name="TitleKey">Translation key of the title; stored tasks keep the English text, see <see cref="Localization.Formatting.TaskTitle"/>.</param>
     public sealed record Definition(Guid Id, string TitleKey, Guid[] Labels, RepetitionPattern Repetition);
