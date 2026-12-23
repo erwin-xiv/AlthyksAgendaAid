@@ -217,7 +217,8 @@ public class TaskEditor
     private void DrawForm(out bool dueValid, out bool endValid, out bool timeValid)
     {
         // Captions sit in a fixed column to the left of their inputs.
-        var column = ImGui.CalcTextSize(Loc.T("editor.field.description")).X + ImGui.GetStyle().ItemSpacing.X * 2;
+        var column = new[] { "editor.field.title", "editor.field.description", "editor.field.labels" }
+            .Max(k => ImGui.CalcTextSize(Loc.T(k)).X) + ImGui.GetStyle().ItemSpacing.X * 2;
 
         Caption(Loc.T("editor.field.title"), column);
         ImGui.InputText("##title", ref title, 128);
@@ -261,7 +262,7 @@ public class TaskEditor
         if (hasDue)
         {
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(110);
+            ImGui.SetNextItemWidth(Controls.Scale(110));
             ImGui.InputText("##due", ref dueText, 10);
             dueValid = TryParseDate(dueText, out _);
             if (!dueValid)
@@ -278,11 +279,11 @@ public class TaskEditor
         {
             ImGui.Text(Loc.T("editor.every"));
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(80);
+            ImGui.SetNextItemWidth(Controls.Scale(80));
             ImGui.InputInt("##interval", ref interval);
             interval = Math.Clamp(interval, 1, 999);
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(100);
+            ImGui.SetNextItemWidth(Controls.ComboWidth(UnitNames));
             var previousUnit = unit;
             if (ImGui.Combo("##unit", ref unit, UnitNames, UnitNames.Length) && unit != previousUnit)
             {
@@ -296,10 +297,10 @@ public class TaskEditor
             {
                 ImGui.Text(Loc.T("editor.on_the"));
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(70);
+                ImGui.SetNextItemWidth(Controls.ComboWidth(WeekNames));
                 ImGui.Combo("##nth", ref weekOfMonth, WeekNames, WeekNames.Length);
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(110);
+                ImGui.SetNextItemWidth(Controls.ComboWidth(DayNames));
                 ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
                 ImGui.SameLine();
                 ImGui.Text(Loc.T("editor.of_the_month"));
@@ -308,13 +309,13 @@ public class TaskEditor
             {
                 ImGui.Text(Loc.T("editor.on"));
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(110);
+                ImGui.SetNextItemWidth(Controls.ComboWidth(DayNames));
                 ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
             }
 
             ImGui.Text(Loc.T("editor.at_st"));
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(60);
+            ImGui.SetNextItemWidth(Controls.Scale(60));
             ImGui.InputText("##time", ref timeText, 5);
             timeValid = TryParseTime(timeText, out _);
             if (!timeValid)
@@ -327,7 +328,7 @@ public class TaskEditor
             if (hasEnd)
             {
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(110);
+                ImGui.SetNextItemWidth(Controls.Scale(110));
                 ImGui.InputText("##end", ref endText, 10);
                 endValid = TryParseDate(endText, out _);
                 if (!endValid)

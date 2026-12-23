@@ -6,6 +6,20 @@ namespace AlthyksAgendaAid.Windows;
 /// <summary>Styled controls following ".DESIGN/Althyk - The Keeper".</summary>
 internal static class Controls
 {
+    /// <summary>Scales a design width (at 100%) to the current UI scale.</summary>
+    public static float Scale(float width) => width * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+
+    /// <summary>Width of a selectbox that fits its widest entry (text, padding and the arrow button).</summary>
+    public static float ComboWidth(System.Collections.Generic.IEnumerable<string> items)
+    {
+        var widest = 0f;
+        foreach (var item in items)
+            widest = System.Math.Max(widest, ImGui.CalcTextSize(item).X);
+
+        var style = ImGui.GetStyle();
+        return widest + style.FramePadding.X * 2 + ImGui.GetFrameHeight();
+    }
+
     /// <summary>
     /// Primary action: Keeper's Gold fill with Eternal Obsidian text. Gold means importance, so use it sparingly.
     /// Pushes and pops its own four colours around a single button.

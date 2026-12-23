@@ -326,11 +326,9 @@ public class MainWindow : Window, IDisposable
             return;
         }
 
-        LabelFirstCombo(Loc.T("filter.state"), "##ovState", 110, ref overviewStateFilter, StateFilters);
-        ImGui.SameLine();
-        LabelFirstCombo(Loc.T("filter.repetition"), "##ovRepetition", 110, ref overviewRepetitionFilter, RepetitionFilters);
-        ImGui.SameLine();
-        LabelFirstLabelCombo(Loc.T("filter.label"), "##ovLabel", 110, ref overviewLabelFilter);
+        LabelFirstCombo(Loc.T("filter.state"), "##ovState", ref overviewStateFilter, StateFilters);
+        LabelFirstCombo(Loc.T("filter.repetition"), "##ovRepetition", ref overviewRepetitionFilter, RepetitionFilters, true);
+        LabelFirstLabelCombo(Loc.T("filter.label"), "##ovLabel", ref overviewLabelFilter, true);
         ImGui.Separator();
 
         var visible = tasks.TrackedTasks.Where(t =>
@@ -341,24 +339,41 @@ public class MainWindow : Window, IDisposable
         foreach (var task in tasks.GetOverviewOrder(visible).ToList())
             DrawTaskRow(task, withState: true);
     }
-    /// <summary>Selectbox with its label drawn in front of it.</summary>
-    private static bool LabelFirstCombo(string label, string id, float width, ref int index, string[] items)
+
+    /// <summary>
+    /// Starts a filter (caption + selectbox): on the same row as the previous one when it fits, otherwise on a new
+    /// row. Widths follow the translated texts, so longer languages wrap instead of getting clipped.
+    /// </summary>
+    private static void BeginFilter(string caption, float comboWidth, bool sameRow)
     {
+        if (sameRow)
+        {
+            var spacing = ImGui.GetStyle().ItemSpacing.X;
+            var groupWidth = ImGui.CalcTextSize(caption).X + spacing + comboWidth;
+            var right = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
+            if (ImGui.GetItemRectMax().X + spacing + groupWidth <= right)
+                ImGui.SameLine();
+        }
+
         ImGui.AlignTextToFramePadding();
-        ImGui.TextColored(Theme.Dim, label);
+        ImGui.TextColored(Theme.Dim, caption);
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(width);
+        ImGui.SetNextItemWidth(comboWidth);
+    }
+
+    /// <summary>Selectbox with its label drawn in front of it.</summary>
+    private static bool LabelFirstCombo(string label, string id, ref int index, string[] items, bool sameRow = false)
+    {
+        BeginFilter(label, Controls.ComboWidth(items), sameRow);
         return ImGui.Combo(id, ref index, items, items.Length);
     }
 
     /// <summary>Label selectbox (with an "Any" entry) with its caption drawn in front of it.</summary>
-    private bool LabelFirstLabelCombo(string caption, string id, float width, ref Guid labelId)
+    private bool LabelFirstLabelCombo(string caption, string id, ref Guid labelId, bool sameRow = false)
     {
         var changed = false;
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextColored(Theme.Dim, caption);
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(width);
+        var names = tasks.AllLabels.Select(Formatting.LabelName).Append(Loc.T("common.any"));
+        BeginFilter(caption, Controls.ComboWidth(names), sameRow);
         if (ImGui.BeginCombo(id, labelId == Guid.Empty ? Loc.T("common.any") : Formatting.LabelName(tasks.GetLabel(labelId))))
         {
             if (ImGui.Selectable(Loc.T("common.any"), labelId == Guid.Empty))
@@ -602,11 +617,9 @@ public class MainWindow : Window, IDisposable
             openEditor(null);
         ImGui.Separator();
 
-        LabelFirstCombo(Loc.T("filter.repetition"), "##tasksRepetition", 110, ref repetitionFilter, RepetitionFilters);
-        ImGui.SameLine();
-        LabelFirstCombo(Loc.T("filter.completed"), "##tasksCompleted", 140, ref completedFilter, CompletedFilters);
-        ImGui.SameLine();
-        LabelFirstLabelCombo(Loc.T("filter.label"), "##tasksLabel", 110, ref labelFilter);
+        LabelFirstCombo(Loc.T("filter.repetition"), "##tasksRepetition", ref repetitionFilter, RepetitionFilters);
+        LabelFirstCombo(Loc.T("filter.completed"), "##tasksCompleted", ref completedFilter, CompletedFilters, true);
+        LabelFirstLabelCombo(Loc.T("filter.label"), "##tasksLabel", ref labelFilter, true);
         ImGui.Separator();
 
         var filtered = tasks.Tasks.Where(t =>
@@ -637,7 +650,7 @@ public class MainWindow : Window, IDisposable
 
     private void DrawLabels()
     {
-        ImGui.SetNextItemWidth(200);
+        ImGui.SetNextItemWidth(Controls.Scale(200));
         ImGui.InputText("##newlabel", ref newLabelName, 32);
         ImGui.SameLine();
         ImGui.BeginDisabled(string.IsNullOrWhiteSpace(newLabelName));
@@ -660,7 +673,7 @@ public class MainWindow : Window, IDisposable
             else
             {
                 var name = label.Name;
-                ImGui.SetNextItemWidth(200);
+                ImGui.SetNextItemWidth(Controls.Scale(200));
                 if (ImGui.InputText("##name", ref name, 32) && !string.IsNullOrWhiteSpace(name))
                 {
                     label.Name = name.Trim();
