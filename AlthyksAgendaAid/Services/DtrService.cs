@@ -1,4 +1,5 @@
 using System;
+using AlthyksAgendaAid.Localization;
 using AlthyksAgendaAid.Models;
 using Dalamud.Game.Gui.Dtr;
 using Dalamud.Game.Text.SeStringHandling;
@@ -61,12 +62,12 @@ public sealed class DtrService : IDisposable
 
         entry.Text = builder.Build();
 
-        var tooltip = $"Todos: {counts.Todo}";
+        var tooltip = Loc.T("dtr.todos", counts.Todo);
         if (counts.Due > 0)
-            tooltip += $" - Due: {counts.Due}";
+            tooltip += " - " + Loc.T("dtr.due", counts.Due);
         if (counts.InProgress > 0)
-            tooltip += $" - In Progress: {counts.InProgress}";
-        tooltip += $" - Done: {counts.Done}";
+            tooltip += " - " + Loc.T("dtr.inprogress", counts.InProgress);
+        tooltip += " - " + Loc.T("dtr.done", counts.Done);
 
         if (tooltip != lastTooltip)
         {

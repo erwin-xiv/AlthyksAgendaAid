@@ -76,7 +76,7 @@ public class MainWindow : Window, IDisposable
         {
             Icon = FontAwesomeIcon.MinusSquare,
             Click = _ => ToggleCompactMode(),
-            ShowTooltip = () => ImGui.SetTooltip(compactMode ? "Switch to full view mode" : "Switch to compact mode"),
+            ShowTooltip = () => ImGui.SetTooltip(Loc.T(compactMode ? "main.mode.to_full" : "main.mode.to_compact")),
         };
         TitleBarButtons.Add(modeButton);
         ApplyDisplayMode();
@@ -226,15 +226,15 @@ public class MainWindow : Window, IDisposable
 
         using (ImRaiiChild.Begin("##sidebar", new Vector2(width, height), ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
         {
-            SidebarButton(Section.Overview, FontAwesomeIcon.HourglassHalf, "Overview", buttonSize);
-            SidebarButton(Section.Tasks, FontAwesomeIcon.ListUl, "Tasks", buttonSize);
-            SidebarButton(Section.Labels, FontAwesomeIcon.Tag, "Labels", buttonSize);
+            SidebarButton(Section.Overview, FontAwesomeIcon.HourglassHalf, Loc.T("nav.overview"), buttonSize);
+            SidebarButton(Section.Tasks, FontAwesomeIcon.ListUl, Loc.T("nav.tasks"), buttonSize);
+            SidebarButton(Section.Labels, FontAwesomeIcon.Tag, Loc.T("nav.labels"), buttonSize);
 
             // Settings sits at the bottom.
             var remaining = ImGui.GetContentRegionAvail().Y - buttonSize.Y - ImGui.GetStyle().ItemSpacing.Y;
             if (remaining > 0)
                 ImGui.Dummy(new Vector2(0, remaining));
-            SidebarButton(Section.Settings, FontAwesomeIcon.Cog, "Settings", buttonSize);
+            SidebarButton(Section.Settings, FontAwesomeIcon.Cog, Loc.T("nav.settings"), buttonSize);
         }
     }
 
@@ -261,10 +261,11 @@ public class MainWindow : Window, IDisposable
 
     // ---- Overview -----------------------------------------------------------------------------
 
-    private const string WaitingText = "Althyk, the Keeper, awaits the arrival of the Warrior of Light.";
     private const float WaitingIconSizePx = 48f;
 
     /// <summary>Shown instead of the task list while no character is logged in: a block centered in the available area.</summary>
+    private static string waitingText => Loc.T("main.waiting");
+
     private void DrawWaitingForLogin()
     {
         var avail = ImGui.GetContentRegionAvail();
@@ -280,7 +281,7 @@ public class MainWindow : Window, IDisposable
 
         // Wrap the text when the window is narrower than the sentence.
         var wrapWidth = Math.Max(50f * ImGuiHelpers.GlobalScale, avail.X - style.WindowPadding.X * 2);
-        var textSize = ImGui.CalcTextSize(WaitingText, false, wrapWidth);
+        var textSize = ImGui.CalcTextSize(waitingText, false, wrapWidth);
 
         var blockWidth = Math.Max(iconSize.X, textSize.X);
         var blockHeight = iconSize.Y + gap + textSize.Y;
@@ -296,7 +297,7 @@ public class MainWindow : Window, IDisposable
 
         ImGui.SetCursorPos(new Vector2(start.X + (blockWidth - textSize.X) / 2, start.Y + iconSize.Y + gap));
         ImGui.PushTextWrapPos(ImGui.GetCursorPos().X + wrapWidth);
-        ImGui.TextColored(Theme.Dim, WaitingText);
+        ImGui.TextColored(Theme.Dim, waitingText);
         ImGui.PopTextWrapPos();
 
         ImGui.EndGroup();
@@ -306,7 +307,7 @@ public class MainWindow : Window, IDisposable
     {
         if (!compactMode)
         {
-            if (Controls.PrimaryButton("New task"))
+            if (Controls.PrimaryButton(Loc.Id("common.new_task", "newTask")))
                 openEditor(null);
             ImGui.Separator();
         }
@@ -325,11 +326,11 @@ public class MainWindow : Window, IDisposable
             return;
         }
 
-        LabelFirstCombo("State", "##ovState", 110, ref overviewStateFilter, StateFilters);
+        LabelFirstCombo(Loc.T("filter.state"), "##ovState", 110, ref overviewStateFilter, StateFilters);
         ImGui.SameLine();
-        LabelFirstCombo("Repetition", "##ovRepetition", 110, ref overviewRepetitionFilter, RepetitionFilters);
+        LabelFirstCombo(Loc.T("filter.repetition"), "##ovRepetition", 110, ref overviewRepetitionFilter, RepetitionFilters);
         ImGui.SameLine();
-        LabelFirstLabelCombo("Label", "##ovLabel", 110, ref overviewLabelFilter);
+        LabelFirstLabelCombo(Loc.T("filter.label"), "##ovLabel", 110, ref overviewLabelFilter);
         ImGui.Separator();
 
         var visible = tasks.TrackedTasks.Where(t =>
@@ -358,9 +359,9 @@ public class MainWindow : Window, IDisposable
         ImGui.TextColored(Theme.Dim, caption);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(width);
-        if (ImGui.BeginCombo(id, labelId == Guid.Empty ? "Any" : Formatting.LabelName(tasks.GetLabel(labelId))))
+        if (ImGui.BeginCombo(id, labelId == Guid.Empty ? Loc.T("common.any") : Formatting.LabelName(tasks.GetLabel(labelId))))
         {
-            if (ImGui.Selectable("Any", labelId == Guid.Empty))
+            if (ImGui.Selectable(Loc.T("common.any"), labelId == Guid.Empty))
             {
                 labelId = Guid.Empty;
                 changed = true;
@@ -446,7 +447,7 @@ public class MainWindow : Window, IDisposable
                 tasks.CycleState(task);
             ImGui.PopStyleColor();
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip($"{Formatting.StateName(state)} (click to change)");
+                ImGui.SetTooltip(Loc.T("state.click_to_change", Formatting.StateName(state)));
             ImGui.SameLine();
         }
 
@@ -461,11 +462,11 @@ public class MainWindow : Window, IDisposable
         {
             var completed = Formatting.LastCompleted(lastCompleted);
             var done = state == TaskState.Done;
-            markers.Add((FontAwesomeIcon.CheckCircle, done ? $"completed: {completed}" : $"last done: {completed}", !done));
+            markers.Add((FontAwesomeIcon.CheckCircle, Loc.T(done ? "task.marker.completed" : "task.marker.last_done", completed), !done));
         }
 
         if (task.Repetition is { } repetition)
-            markers.Add((FontAwesomeIcon.History, $"repeats {Formatting.Describe(repetition)}", false));
+            markers.Add((FontAwesomeIcon.History, Loc.T("task.marker.repeats", Formatting.Describe(repetition)), false));
 
         var markerStep = buttonSize.X + spacing;
         var buttonsWidth = showButtons ? buttonSize.X * 2 + spacing : 0;
@@ -475,7 +476,7 @@ public class MainWindow : Window, IDisposable
         // The title wraps at the window edge, or in front of the markers/buttons.
         ImGui.PushTextWrapPos(groupX - spacing);
         if (due)
-            ImGui.TextColored(Theme.Red, $"{title}  - due {task.DueDate:yyyy-MM-dd}!");
+            ImGui.TextColored(Theme.Red, Loc.T("task.due_overdue", title, $"{task.DueDate:yyyy-MM-dd}"));
         else if (state == TaskState.Done)
             ImGui.TextColored(Theme.Dim, title);
         else
@@ -512,13 +513,13 @@ public class MainWindow : Window, IDisposable
 
             ImGui.EndDisabled();
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(tasks.GetVisible(task) ? "task is visible" : "task is hidden");
+                ImGui.SetTooltip(Loc.T(tasks.GetVisible(task) ? "task.visible" : "task.hidden"));
 
             ImGui.SameLine();
             if (ImGuiComponents.IconButton("##edit", FontAwesomeIcon.Cog, null, null, null, buttonSize))
                 openEditor(task);
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Edit");
+                ImGui.SetTooltip(Loc.T("common.edit"));
         }
 
         ImGui.Indent();
@@ -537,7 +538,7 @@ public class MainWindow : Window, IDisposable
         if (task.DueDate is { } dueDate && !due)
         {
             ImGui.PushTextWrapPos(ImGui.GetContentRegionMax().X - pad.X);
-            ImGui.TextColored(Theme.Dim, $"due {dueDate:yyyy-MM-dd}");
+            ImGui.TextColored(Theme.Dim, Loc.T("task.due", $"{dueDate:yyyy-MM-dd}"));
             ImGui.PopTextWrapPos();
         }
         ImGui.Unindent();
@@ -597,15 +598,15 @@ public class MainWindow : Window, IDisposable
 
     private void DrawTasks()
     {
-        if (Controls.PrimaryButton("New task"))
+        if (Controls.PrimaryButton(Loc.Id("common.new_task", "newTask")))
             openEditor(null);
         ImGui.Separator();
 
-        LabelFirstCombo("Repetition", "##tasksRepetition", 110, ref repetitionFilter, RepetitionFilters);
+        LabelFirstCombo(Loc.T("filter.repetition"), "##tasksRepetition", 110, ref repetitionFilter, RepetitionFilters);
         ImGui.SameLine();
-        LabelFirstCombo("Completed", "##tasksCompleted", 140, ref completedFilter, CompletedFilters);
+        LabelFirstCombo(Loc.T("filter.completed"), "##tasksCompleted", 140, ref completedFilter, CompletedFilters);
         ImGui.SameLine();
-        LabelFirstLabelCombo("Label", "##tasksLabel", 110, ref labelFilter);
+        LabelFirstLabelCombo(Loc.T("filter.label"), "##tasksLabel", 110, ref labelFilter);
         ImGui.Separator();
 
         var filtered = tasks.Tasks.Where(t =>
@@ -626,7 +627,7 @@ public class MainWindow : Window, IDisposable
         }).OrderBy(Formatting.TaskTitle, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         if (filtered.Count == 0)
-            ImGui.TextColored(Theme.Dim, "No tasks.");
+            ImGui.TextColored(Theme.Dim, Loc.T("tasks.none"));
 
         foreach (var task in filtered)
             DrawTaskRow(task, withState: false);
@@ -640,7 +641,7 @@ public class MainWindow : Window, IDisposable
         ImGui.InputText("##newlabel", ref newLabelName, 32);
         ImGui.SameLine();
         ImGui.BeginDisabled(string.IsNullOrWhiteSpace(newLabelName));
-        if (ImGui.Button("Add label"))
+        if (ImGui.Button(Loc.Id("labels.add", "addLabel")))
         {
             tasks.AddLabel(newLabelName);
             newLabelName = string.Empty;
@@ -654,7 +655,7 @@ public class MainWindow : Window, IDisposable
             ImGui.PushID(label.Id.ToString());
             if (label.IsPreset)
             {
-                ImGui.TextColored(Theme.Dim, $"{Formatting.LabelName(label)} (preset)");
+                ImGui.TextColored(Theme.Dim, Loc.T("labels.preset", Formatting.LabelName(label)));
             }
             else
             {
@@ -670,7 +671,7 @@ public class MainWindow : Window, IDisposable
                 if (ImGuiComponents.IconButton("##delete", FontAwesomeIcon.Trash))
                     tasks.RemoveLabel(label);
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip("Delete");
+                    ImGui.SetTooltip(Loc.T("common.delete"));
             }
 
             ImGui.PopID();
@@ -682,10 +683,10 @@ public class MainWindow : Window, IDisposable
     private void DrawSettings()
     {
         var config = plugin.Configuration;
-        Controls.Fieldset("Status bar", () =>
+        Controls.Fieldset(Loc.T("settings.statusbar"), () =>
         {
             var show = config.ShowDtrEntry;
-            if (ImGui.Checkbox("Show status bar entry", ref show))
+            if (ImGui.Checkbox(Loc.Id("settings.show_dtr", "showDtr"), ref show))
             {
                 config.ShowDtrEntry = show;
                 config.Save();
@@ -693,7 +694,7 @@ public class MainWindow : Window, IDisposable
             }
 
             var colored = config.DtrColoredDetails;
-            if (ImGui.Checkbox("Use colored details", ref colored))
+            if (ImGui.Checkbox(Loc.Id("settings.dtr_colored", "dtrColored"), ref colored))
             {
                 config.DtrColoredDetails = colored;
                 config.Save();

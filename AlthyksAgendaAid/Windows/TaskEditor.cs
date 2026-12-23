@@ -144,7 +144,7 @@ public class TaskEditor
         ImGui.Separator();
 
         if (needsCharacter)
-            ImGui.TextColored(Theme.Red, "Log in to a character to save a task without repetition.");
+            ImGui.TextColored(Theme.Red, Loc.T("editor.needs_character"));
 
         if (importError is not null)
             ImGui.TextColored(Theme.Red, importError);
@@ -154,25 +154,25 @@ public class TaskEditor
 
         // The button row is right-aligned.
         string[] buttonLabels = existing is not null
-            ? ["Save", "Cancel", "Export to clipboard", "Delete"]
-            : ["Save", "Cancel", "Import from clipboard"];
+            ? [Loc.T("editor.save"), Loc.T("editor.cancel"), Loc.T("editor.export"), Loc.T("common.delete")]
+            : [Loc.T("editor.save"), Loc.T("editor.cancel"), Loc.T("editor.import")];
         var buttonsWidth = buttonLabels.Sum(l => ImGui.CalcTextSize(l).X + style.FramePadding.X * 2)
             + style.ItemSpacing.X * (buttonLabels.Length - 1);
         ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - buttonsWidth));
 
         var canSave = !string.IsNullOrWhiteSpace(title) && dueValid && endValid && timeValid && !needsCharacter && !presetLocked;
         ImGui.BeginDisabled(!canSave);
-        if (ImGui.Button("Save"))
+        if (ImGui.Button(Loc.Id("editor.save", "save")))
         {
             Apply();
             close = true;
         }
         ImGui.EndDisabled();
         if (presetLocked && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Hold Ctrl to enable saving changes to this preset task");
+            ImGui.SetTooltip(Loc.T("editor.save.preset_hint"));
 
         ImGui.SameLine();
-        if (ImGui.Button("Cancel"))
+        if (ImGui.Button(Loc.Id("editor.cancel", "cancel")))
             close = true;
 
         if (existing is not null)
@@ -180,7 +180,7 @@ public class TaskEditor
             // Export the values currently entered in the form; only possible while they are valid.
             ImGui.SameLine();
             ImGui.BeginDisabled(string.IsNullOrWhiteSpace(title) || !dueValid || !endValid || !timeValid);
-            if (ImGui.Button("Export to clipboard"))
+            if (ImGui.Button(Loc.Id("editor.export", "export")))
                 ExportToClipboard();
             ImGui.EndDisabled();
 
@@ -190,13 +190,13 @@ public class TaskEditor
             var isPreset = PresetTasks.IsPresetId(existing.Id);
             ImGui.BeginDisabled(isPreset || !ImGui.GetIO().KeyCtrl);
             ImGui.PushStyleColor(ImGuiCol.Text, Theme.Red);
-            var delete = ImGui.Button("Delete");
+            var delete = ImGui.Button(Loc.Id("common.delete", "delete"));
             ImGui.PopStyleColor();
             ImGui.EndDisabled();
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 ImGui.SetTooltip(isPreset
-                    ? "Preset tasks cannot be deleted. Hide them instead."
-                    : "Hold Ctrl to enable deleting this task");
+                    ? Loc.T("editor.delete.preset_hint")
+                    : Loc.T("editor.delete.hint"));
             if (delete)
             {
                 tasks.RemoveTask(existing);
@@ -206,7 +206,7 @@ public class TaskEditor
         else
         {
             ImGui.SameLine();
-            if (ImGui.Button("Import from clipboard"))
+            if (ImGui.Button(Loc.Id("editor.import", "import")))
                 ImportFromClipboard();
         }
 
@@ -217,18 +217,18 @@ public class TaskEditor
     private void DrawForm(out bool dueValid, out bool endValid, out bool timeValid)
     {
         // Captions sit in a fixed column to the left of their inputs.
-        var column = ImGui.CalcTextSize("Description").X + ImGui.GetStyle().ItemSpacing.X * 2;
+        var column = ImGui.CalcTextSize(Loc.T("editor.field.description")).X + ImGui.GetStyle().ItemSpacing.X * 2;
 
-        Caption("Title", column);
+        Caption(Loc.T("editor.field.title"), column);
         ImGui.InputText("##title", ref title, 128);
 
-        Caption("Description", column);
+        Caption(Loc.T("editor.field.description"), column);
         ImGui.InputTextMultiline("##description", ref description, 1024, new System.Numerics.Vector2(-1, 60));
 
-        Caption("Labels", column);
+        Caption(Loc.T("editor.field.labels"), column);
         var preview = string.Join(", ", labelIds.Select(id => Formatting.LabelName(tasks.GetLabel(id)))
-            .Concat(pendingLabelNames.Select(n => $"{n} (new)")));
-        if (ImGui.BeginCombo("##labels", preview.Length == 0 ? "None" : preview))
+            .Concat(pendingLabelNames.Select(n => Loc.T("editor.label.new", n))));
+        if (ImGui.BeginCombo("##labels", preview.Length == 0 ? Loc.T("common.none") : preview))
         {
             // Any number of labels can be ticked; the list stays open while doing so.
             foreach (var label in tasks.AllLabels.Where(l => l.Id != TaskLabel.NoneId))
@@ -245,7 +245,7 @@ public class TaskEditor
 
             foreach (var name in pendingLabelNames.ToList())
             {
-                if (ImGui.Selectable($"{name} (new)", true, ImGuiSelectableFlags.DontClosePopups))
+                if (ImGui.Selectable(Loc.T("editor.label.new", name) + "##pending", true, ImGuiSelectableFlags.DontClosePopups))
                     pendingLabelNames.Remove(name);
             }
 
@@ -253,10 +253,10 @@ public class TaskEditor
         }
 
         ImGui.BeginDisabled(!tasks.IsLoggedIn);
-        ImGui.Checkbox("Visible for this character (shown in the overview and counted)", ref isVisible);
+        ImGui.Checkbox(Loc.Id("editor.visible", "visible"), ref isVisible);
         ImGui.EndDisabled();
 
-        ImGui.Checkbox("Due date", ref hasDue);
+        ImGui.Checkbox(Loc.Id("editor.due_date", "hasDue"), ref hasDue);
         dueValid = true;
         if (hasDue)
         {
@@ -267,16 +267,16 @@ public class TaskEditor
             if (!dueValid)
             {
                 ImGui.SameLine();
-                ImGui.TextColored(Theme.Red, $"expected {DateFormat}");
+                ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DateFormat));
             }
         }
 
-        ImGui.Checkbox("Repeat", ref repeats);
+        ImGui.Checkbox(Loc.Id("editor.repeat", "repeats"), ref repeats);
         endValid = true;
         timeValid = true;
         if (repeats)
         {
-            ImGui.Text("Every");
+            ImGui.Text(Loc.T("editor.every"));
             ImGui.SameLine();
             ImGui.SetNextItemWidth(80);
             ImGui.InputInt("##interval", ref interval);
@@ -294,7 +294,7 @@ public class TaskEditor
             // Week patterns: day of week; month patterns: nth day of week. Every pattern needs a time.
             if (unit == (int)RepeatUnit.Months)
             {
-                ImGui.Text("On the");
+                ImGui.Text(Loc.T("editor.on_the"));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(70);
                 ImGui.Combo("##nth", ref weekOfMonth, WeekNames, WeekNames.Length);
@@ -302,17 +302,17 @@ public class TaskEditor
                 ImGui.SetNextItemWidth(110);
                 ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
                 ImGui.SameLine();
-                ImGui.Text("of the month");
+                ImGui.Text(Loc.T("editor.of_the_month"));
             }
             else if (unit == (int)RepeatUnit.Weeks)
             {
-                ImGui.Text("On");
+                ImGui.Text(Loc.T("editor.on"));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(110);
                 ImGui.Combo("##dow", ref dayOfWeek, DayNames, DayNames.Length);
             }
 
-            ImGui.Text("At (ST)");
+            ImGui.Text(Loc.T("editor.at_st"));
             ImGui.SameLine();
             ImGui.SetNextItemWidth(60);
             ImGui.InputText("##time", ref timeText, 5);
@@ -320,10 +320,10 @@ public class TaskEditor
             if (!timeValid)
             {
                 ImGui.SameLine();
-                ImGui.TextColored(Theme.Red, "expected HH:mm");
+                ImGui.TextColored(Theme.Red, Loc.T("editor.expected_time"));
             }
 
-            ImGui.Checkbox("End date", ref hasEnd);
+            ImGui.Checkbox(Loc.Id("editor.end_date", "hasEnd"), ref hasEnd);
             if (hasEnd)
             {
                 ImGui.SameLine();
@@ -333,7 +333,7 @@ public class TaskEditor
                 if (!endValid)
                 {
                     ImGui.SameLine();
-                    ImGui.TextColored(Theme.Red, $"expected {DateFormat}");
+                    ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DateFormat));
                 }
             }
         }

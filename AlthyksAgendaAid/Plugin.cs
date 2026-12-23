@@ -52,11 +52,11 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = $"Toggle the {DisplayName} main window. Use \"{CommandName} config\" to open the settings.",
+            HelpMessage = Loc.T("cmd.help", DisplayName, CommandName),
         });
         CommandManager.AddHandler(CommandAlias, new CommandInfo(OnCommand)
         {
-            HelpMessage = $"Alias for {CommandName}.",
+            HelpMessage = Loc.T("cmd.alias", CommandName),
         });
 
         PluginInterface.UiBuilder.Draw += Draw;

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using AlthyksAgendaAid.Localization;
 using AlthyksAgendaAid.Models;
 using AlthyksAgendaAid.Services;
 using Dalamud.Bindings.ImGui;
@@ -10,8 +11,9 @@ namespace AlthyksAgendaAid.Windows;
 /// <summary>The single window used to create a new task or edit an existing one.</summary>
 public class TaskEditorWindow : Window, IDisposable
 {
-    private const string NewTitle = "New task###AlthyksAgendaAidTaskEditor";
-    private const string EditTitle = "Edit task###AlthyksAgendaAidTaskEditor";
+    private const string TitleId = "###AlthyksAgendaAidTaskEditor";
+    private static string NewTitle => Loc.T("editor.title.new") + TitleId;
+        private static string EditTitle => Loc.T("editor.title.edit") + TitleId;
 
     private readonly TaskService tasks;
     private TaskEditor? editor;

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AlthyksAgendaAid.Models;
 
 namespace AlthyksAgendaAid.Localization;
@@ -44,49 +45,44 @@ public static class Formatting
     // ---- Combo items; index 0 is "Any"/"All", the following entries follow the enum order. ----
 
     public static string[] RepetitionFilterNames() =>
-        ["Any", CategoryName(RepetitionCategory.None), CategoryName(RepetitionCategory.Daily),
+        [Loc.T("common.any"), CategoryName(RepetitionCategory.None), CategoryName(RepetitionCategory.Daily),
             CategoryName(RepetitionCategory.Weekly), CategoryName(RepetitionCategory.Monthly),
             CategoryName(RepetitionCategory.Custom)];
 
     public static string[] StateFilterNames() =>
-        ["All", StateName(TaskState.Open), StateName(TaskState.InProgress), StateName(TaskState.Done)];
+        [Loc.T("common.all"), StateName(TaskState.Open), StateName(TaskState.InProgress), StateName(TaskState.Done)];
 
-    public static string[] CompletedFilterNames() => ["Any", "Completed before", "Never completed"];
+    public static string[] CompletedFilterNames() =>
+        [Loc.T("common.any"), Loc.T("filter.completed.before"), Loc.T("filter.completed.never")];
 
-    public static string CategoryName(RepetitionCategory category) => category switch
+    public static string CategoryName(RepetitionCategory category) => Loc.T(category switch
     {
-        RepetitionCategory.None => "None",
-        RepetitionCategory.Daily => "Daily",
-        RepetitionCategory.Weekly => "Weekly",
-        RepetitionCategory.Monthly => "Monthly",
-        _ => "Custom",
-    };
+        RepetitionCategory.None => "category.none",
+        RepetitionCategory.Daily => "category.daily",
+        RepetitionCategory.Weekly => "category.weekly",
+        RepetitionCategory.Monthly => "category.monthly",
+        _ => "category.custom",
+    });
 
-    public static string StateName(TaskState state) => state switch
+    public static string StateName(TaskState state) => Loc.T(state switch
     {
-        TaskState.Open => "Open",
-        TaskState.InProgress => "In Progress",
-        _ => "Done",
-    };
+        TaskState.Open => "state.open",
+        TaskState.InProgress => "state.inprogress",
+        _ => "state.done",
+    });
 
     // ---- Repetition editor ----
 
-    public static string[] UnitNames() => ["day(s)", "week(s)", "month(s)"];
+    public static string[] UnitNames() => [Loc.T("unit.days"), Loc.T("unit.weeks"), Loc.T("unit.months")];
 
     /// <summary>Monday first, matching the editor's combo order.</summary>
-    public static string[] DayNames() =>
-        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    public static string[] DayNames() => Enumerable.Range(1, 7).Select(i => DayName((DayOfWeek)(i % 7))).ToArray();
 
-    public static string[] WeekNames() => ["1st", "2nd", "3rd", "4th", "last"];
+    public static string DayName(DayOfWeek day) => Loc.T($"day.{day.ToString().ToLowerInvariant()}");
 
-    public static string OrdinalWeek(int week) => week switch
-    {
-        1 => "1st",
-        2 => "2nd",
-        3 => "3rd",
-        4 => "4th",
-        _ => "last",
-    };
+    public static string[] WeekNames() => Enumerable.Range(1, 5).Select(OrdinalWeek).ToArray();
+
+    public static string OrdinalWeek(int week) => Loc.T($"week.{Math.Clamp(week, 1, 5)}");
 
     // ---- Repetition pattern ----
 
@@ -96,15 +92,20 @@ public static class Formatting
         var n = Math.Max(1, pattern.Interval);
         if (n == 1)
         {
-            return pattern.Unit switch
+            return Loc.T(pattern.Unit switch
             {
-                RepeatUnit.Days => "daily",
-                RepeatUnit.Weeks => "weekly",
-                _ => "monthly",
-            };
+                RepeatUnit.Days => "repeat.daily",
+                RepeatUnit.Weeks => "repeat.weekly",
+                _ => "repeat.monthly",
+            });
         }
 
-        return $"every {n} {pattern.Unit.ToString().ToLowerInvariant()}";
+        return Loc.T(pattern.Unit switch
+        {
+            RepeatUnit.Days => "repeat.every.days",
+            RepeatUnit.Weeks => "repeat.every.weeks",
+            _ => "repeat.every.months",
+        }, n);
     }
 
     /// <summary>Cadence including the time details, e.g. "weekly on Monday at 08:00 ST".</summary>
@@ -112,11 +113,12 @@ public static class Formatting
     {
         var time = $"{(int)pattern.TimeOfDay.TotalHours % 24:00}:{pattern.TimeOfDay.Minutes:00}";
         var category = Category(pattern);
+        var day = DayName(pattern.DayOfWeek);
         return pattern.Unit switch
         {
-            RepeatUnit.Days => $"{category} at {time} ST",
-            RepeatUnit.Weeks => $"{category} on {pattern.DayOfWeek} at {time} ST",
-            _ => $"{category} on the {OrdinalWeek(pattern.WeekOfMonth)} {pattern.DayOfWeek} at {time} ST",
+            RepeatUnit.Days => Loc.T("repeat.desc.days", category, time),
+            RepeatUnit.Weeks => Loc.T("repeat.desc.weeks", category, day, time),
+            _ => Loc.T("repeat.desc.months", category, OrdinalWeek(pattern.WeekOfMonth), day, time),
         };
     }
 
@@ -125,20 +127,20 @@ public static class Formatting
     public static string LastCompleted(DateTime? utc)
     {
         if (utc is not { } t)
-            return "never";
+            return Loc.T("time.never");
 
         var span = DateTime.UtcNow - t;
-        if (span < TimeSpan.FromMinutes(1)) return "just now";
-        if (span < TimeSpan.FromHours(1)) return $"{(int)span.TotalMinutes} minutes ago";
+        if (span < TimeSpan.FromMinutes(1)) return Loc.T("time.just_now");
+        if (span < TimeSpan.FromHours(1)) return Loc.Plural("time.minutes_ago", (int)span.TotalMinutes);
         if (span < TimeSpan.FromHours(24) && t.ToLocalTime().Date == DateTime.Now.Date)
-            return $"{(int)span.TotalHours} hours ago";
+            return Loc.Plural("time.hours_ago", (int)span.TotalHours);
 
         var days = (DateTime.Now.Date - t.ToLocalTime().Date).Days;
         return days switch
         {
-            <= 0 => $"{(int)span.TotalHours} hours ago",
-            1 => "yesterday",
-            _ => $"{days} days ago",
+            <= 0 => Loc.Plural("time.hours_ago", (int)span.TotalHours),
+            1 => Loc.T("time.yesterday"),
+            _ => Loc.Plural("time.days_ago", days),
         };
     }
 }

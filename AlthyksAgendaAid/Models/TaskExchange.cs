@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AlthyksAgendaAid.Localization;
 using System.Linq;
 using System.Globalization;
 using Newtonsoft.Json;
@@ -18,7 +19,7 @@ public static class TaskExchange
     {
         TypeNameHandling = TypeNameHandling.None,
         NullValueHandling = NullValueHandling.Ignore,
-        Formatting = Formatting.None,
+        Formatting = Newtonsoft.Json.Formatting.None,
     };
 
     private sealed class TaskDto
@@ -85,7 +86,7 @@ public static class TaskExchange
 
         if (dto is null || string.IsNullOrWhiteSpace(dto.Title))
         {
-            error = "The clipboard does not contain a task.";
+            error = Loc.T("import.not_a_task");
             return false;
         }
 
@@ -101,7 +102,7 @@ public static class TaskExchange
         {
             if (!TryParseDate(dto.Due, out var due))
             {
-                error = $"Invalid due date \"{dto.Due}\".";
+                error = Loc.T("import.bad_due", dto.Due);
                 return false;
             }
 
@@ -112,13 +113,13 @@ public static class TaskExchange
         {
             if (!Enum.TryParse<RepeatUnit>(r.Unit, true, out var unit) || !Enum.IsDefined(unit))
             {
-                error = $"Invalid repetition unit \"{r.Unit}\".";
+                error = Loc.T("import.bad_unit", r.Unit);
                 return false;
             }
 
             if (r.Every is < 1 or > 999)
             {
-                error = "Invalid repetition interval.";
+                error = Loc.T("import.bad_interval");
                 return false;
             }
 
@@ -134,7 +135,7 @@ public static class TaskExchange
                 if (!TimeSpan.TryParseExact(r.Time.Trim(), @"h\:mm", CultureInfo.InvariantCulture, out var time)
                     || time >= TimeSpan.FromHours(24))
                 {
-                    error = $"Invalid repetition time \"{r.Time}\".";
+                    error = Loc.T("import.bad_time", r.Time);
                     return false;
                 }
 
@@ -145,7 +146,7 @@ public static class TaskExchange
             {
                 if (!Enum.TryParse<DayOfWeek>(r.Day, true, out var day) || !Enum.IsDefined(day))
                 {
-                    error = $"Invalid day of week \"{r.Day}\".";
+                    error = Loc.T("import.bad_day", r.Day);
                     return false;
                 }
 
@@ -156,7 +157,7 @@ public static class TaskExchange
             {
                 if (week is < 1 or > 5)
                 {
-                    error = "Invalid week of the month.";
+                    error = Loc.T("import.bad_week");
                     return false;
                 }
 
@@ -167,7 +168,7 @@ public static class TaskExchange
             {
                 if (!TryParseDate(r.End, out var end))
                 {
-                    error = $"Invalid end date \"{r.End}\".";
+                    error = Loc.T("import.bad_end", r.End);
                     return false;
                 }
 

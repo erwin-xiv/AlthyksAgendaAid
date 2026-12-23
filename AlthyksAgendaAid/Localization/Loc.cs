@@ -86,6 +86,9 @@ public static class Loc
         return key;
     }
 
+    /// <summary>ImGui label with a stable id: the translated text may change, the id after "##" must not.</summary>
+    public static string Id(string key, string id) => $"{T(key)}##{id}";
+
     public static string T(string key, params object?[] args)
     {
         var format = T(key);
