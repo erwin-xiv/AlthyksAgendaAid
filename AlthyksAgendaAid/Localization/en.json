@@ -1,2 +1,22 @@
 {
+  "label.preset.none": "None",
+  "label.preset.duty": "Duty",
+  "label.preset.gathering": "Gathering",
+  "label.preset.event": "Event",
+  "label.preset.crafting": "Crafting",
+  "label.preset.goldsaucer": "Gold Saucer",
+
+  "preset.task.1": "Savage Raid reward eligibility",
+  "preset.task.2": "Alliance Raid reward eligibility",
+  "preset.task.3": "Blue Mage: Masked Carnivale Weekly Targets",
+  "preset.task.4": "Wondrous Trails journal",
+  "preset.task.5": "Faux Hollows availability",
+  "preset.task.6": "Custom Deliveries",
+  "preset.task.7": "Doman Enclave Reconstruction Effort donation",
+  "preset.task.8": "Fashion Report",
+  "preset.task.9": "Jumbo Cactpot",
+  "preset.task.10": "Allied Society daily quests",
+  "preset.task.11": "Duty Roulette daily bonuses",
+  "preset.task.12": "Frontline duty bonus",
+  "preset.task.13": "Weekly Hunt targets"
 }

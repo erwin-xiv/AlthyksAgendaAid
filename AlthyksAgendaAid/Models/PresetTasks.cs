@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AlthyksAgendaAid.Models;
 
@@ -16,7 +17,10 @@ public static class PresetTasks
     /// <summary>Bump when the definitions below change, so that existing installations pick the changes up.</summary>
     public const int Revision = 1;
 
-    public sealed record Definition(Guid Id, string Title, Guid[] Labels, RepetitionPattern Repetition);
+    /// <param name="TitleKey">Translation key of the title; stored tasks keep the English text, see <see cref="Localization.Formatting.TaskTitle"/>.</param>
+    public sealed record Definition(Guid Id, string TitleKey, Guid[] Labels, RepetitionPattern Repetition);
+
+    public static Definition? Find(Guid id) => All.FirstOrDefault(d => d.Id == id);
 
     public static bool IsPresetId(Guid id) => id.ToString().StartsWith(IdPrefix, StringComparison.Ordinal);
 
@@ -48,22 +52,22 @@ public static class PresetTasks
     public static IReadOnlyList<Definition> All { get; } =
     [
         // Weekly reset, Tuesday 08:00 ST.
-        new(IdOf(1), "Savage Raid reward eligibility", [TaskLabel.DutyId], WeeklyTuesday()),
-        new(IdOf(2), "Alliance Raid reward eligibility", [TaskLabel.DutyId], WeeklyTuesday()),
-        new(IdOf(3), "Blue Mage: Masked Carnivale Weekly Targets", [TaskLabel.DutyId], WeeklyTuesday()),
-        new(IdOf(4), "Wondrous Trails journal", [TaskLabel.DutyId], WeeklyTuesday()),
-        new(IdOf(5), "Faux Hollows availability", [TaskLabel.DutyId], WeeklyTuesday()),
-        new(IdOf(6), "Custom Deliveries", [TaskLabel.CraftingId, TaskLabel.GatheringId], WeeklyTuesday()),
-        new(IdOf(7), "Doman Enclave Reconstruction Effort donation", [], WeeklyTuesday()),
-        new(IdOf(8), "Fashion Report", [TaskLabel.GoldSaucerId], WeeklyTuesday()),
-        new(IdOf(13), "Weekly Hunt targets", [TaskLabel.DutyId], WeeklyTuesday()),
+        new(IdOf(1), "preset.task.1", [TaskLabel.DutyId], WeeklyTuesday()),
+        new(IdOf(2), "preset.task.2", [TaskLabel.DutyId], WeeklyTuesday()),
+        new(IdOf(3), "preset.task.3", [TaskLabel.DutyId], WeeklyTuesday()),
+        new(IdOf(4), "preset.task.4", [TaskLabel.DutyId], WeeklyTuesday()),
+        new(IdOf(5), "preset.task.5", [TaskLabel.DutyId], WeeklyTuesday()),
+        new(IdOf(6), "preset.task.6", [TaskLabel.CraftingId, TaskLabel.GatheringId], WeeklyTuesday()),
+        new(IdOf(7), "preset.task.7", [], WeeklyTuesday()),
+        new(IdOf(8), "preset.task.8", [TaskLabel.GoldSaucerId], WeeklyTuesday()),
+        new(IdOf(13), "preset.task.13", [TaskLabel.DutyId], WeeklyTuesday()),
 
         // Weekly reset, Saturday 20:00 ST.
-        new(IdOf(9), "Jumbo Cactpot", [TaskLabel.GoldSaucerId], WeeklySaturday()),
+        new(IdOf(9), "preset.task.9", [TaskLabel.GoldSaucerId], WeeklySaturday()),
 
         // Daily reset, 15:00 ST.
-        new(IdOf(10), "Allied Society daily quests", [], Daily()),
-        new(IdOf(11), "Duty Roulette daily bonuses", [TaskLabel.DutyId], Daily()),
-        new(IdOf(12), "Frontline duty bonus", [], Daily()),
+        new(IdOf(10), "preset.task.10", [], Daily()),
+        new(IdOf(11), "preset.task.11", [TaskLabel.DutyId], Daily()),
+        new(IdOf(12), "preset.task.12", [], Daily()),
     ];
 }

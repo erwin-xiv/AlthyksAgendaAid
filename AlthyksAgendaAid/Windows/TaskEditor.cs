@@ -51,7 +51,7 @@ public class TaskEditor
     /// <summary>Fills all form fields (except the per-character visibility) from a task.</summary>
     private void LoadDraft(TaskItem? source)
     {
-        title = source?.Title ?? string.Empty;
+        title = source is null ? string.Empty : Formatting.TaskTitle(source);
         description = source?.Description ?? string.Empty;
         labelIds = source?.LabelIds.ToList() ?? [];
         pendingLabelNames = [];
@@ -91,7 +91,7 @@ public class TaskEditor
     private void ExportToClipboard() =>
         ImGui.SetClipboardText(TaskExchange.ToJson(
             BuildDraft(),
-            labelIds.Select(id => tasks.GetLabel(id).Name).Concat(pendingLabelNames)));
+            labelIds.Select(id => Formatting.LabelName(tasks.GetLabel(id))).Concat(pendingLabelNames)));
 
     private void ImportFromClipboard()
     {
@@ -120,7 +120,7 @@ public class TaskEditor
     }
 
     private TaskLabel? FindLabel(string name) =>
-        tasks.AllLabels.FirstOrDefault(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase));
+        tasks.AllLabels.FirstOrDefault(l => string.Equals(Formatting.LabelName(l), name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Draws the editor; returns true once the editor should be closed.</summary>
     public bool Draw()
@@ -226,7 +226,7 @@ public class TaskEditor
         ImGui.InputTextMultiline("##description", ref description, 1024, new System.Numerics.Vector2(-1, 60));
 
         Caption("Labels", column);
-        var preview = string.Join(", ", labelIds.Select(id => tasks.GetLabel(id).Name)
+        var preview = string.Join(", ", labelIds.Select(id => Formatting.LabelName(tasks.GetLabel(id)))
             .Concat(pendingLabelNames.Select(n => $"{n} (new)")));
         if (ImGui.BeginCombo("##labels", preview.Length == 0 ? "None" : preview))
         {
@@ -234,7 +234,7 @@ public class TaskEditor
             foreach (var label in tasks.AllLabels.Where(l => l.Id != TaskLabel.NoneId))
             {
                 var selected = labelIds.Contains(label.Id);
-                if (ImGui.Selectable(label.Name, selected, ImGuiSelectableFlags.DontClosePopups))
+                if (ImGui.Selectable(Formatting.LabelName(label), selected, ImGuiSelectableFlags.DontClosePopups))
                 {
                     if (selected)
                         labelIds.Remove(label.Id);

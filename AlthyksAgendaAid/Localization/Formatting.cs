@@ -17,6 +17,30 @@ public enum CompletedFilter
 /// </summary>
 public static class Formatting
 {
+    // ---- Preset tasks and labels ----
+
+    /// <summary>
+    /// Title to show for a task. Preset tasks store their English title; as long as the stored text is still the
+    /// untouched preset title (in any supported language) the current language's title is shown instead. A title
+    /// the user changed is shown as is.
+    /// </summary>
+    public static string TaskTitle(TaskItem task)
+    {
+        if (PresetTasks.Find(task.Id) is not { } definition)
+            return task.Title;
+
+        foreach (var language in Enum.GetValues<Language>())
+        {
+            if (Loc.TryGet(language, definition.TitleKey, out var text) && text == task.Title)
+                return Loc.T(definition.TitleKey);
+        }
+
+        return task.Title;
+    }
+
+    /// <summary>Preset labels are translated; user labels show their own name.</summary>
+    public static string LabelName(TaskLabel label) => label.Key is { } key ? Loc.T(key) : label.Name;
+
     // ---- Combo items; index 0 is "Any"/"All", the following entries follow the enum order. ----
 
     public static string[] RepetitionFilterNames() =>

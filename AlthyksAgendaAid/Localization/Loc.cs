@@ -65,6 +65,16 @@ public static class Loc
         _ => "en",
     };
 
+    /// <summary>Looks a key up in one specific language, without any fallback.</summary>
+    public static bool TryGet(Language language, string key, out string text)
+    {
+        text = string.Empty;
+        return Tables.TryGetValue(language, out var table) && table.TryGetValue(key, out text!);
+    }
+
+    /// <summary>The English text of a key (the stable form that gets stored); the key itself when missing.</summary>
+    public static string English(string key) => TryGet(Language.English, key, out var text) ? text : key;
+
     public static string T(string key)
     {
         if (Tables.TryGetValue(Current, out var table) && table.TryGetValue(key, out var text))

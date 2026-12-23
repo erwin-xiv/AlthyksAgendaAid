@@ -184,15 +184,18 @@ public class TaskLabel
 
     public static readonly TaskLabel[] Presets =
     [
-        new() { Id = NoneId, Name = "None", IsPreset = true },
-        new() { Id = DutyId, Name = "Duty", IsPreset = true },
-        new() { Id = GatheringId, Name = "Gathering", IsPreset = true },
-        new() { Id = EventId, Name = "Event", IsPreset = true },
-        new() { Id = CraftingId, Name = "Crafting", IsPreset = true },
-        new() { Id = GoldSaucerId, Name = "Gold Saucer", IsPreset = true },
+        new() { Id = NoneId, Name = "None", Key = "label.preset.none", IsPreset = true },
+        new() { Id = DutyId, Name = "Duty", Key = "label.preset.duty", IsPreset = true },
+        new() { Id = GatheringId, Name = "Gathering", Key = "label.preset.gathering", IsPreset = true },
+        new() { Id = EventId, Name = "Event", Key = "label.preset.event", IsPreset = true },
+        new() { Id = CraftingId, Name = "Crafting", Key = "label.preset.crafting", IsPreset = true },
+        new() { Id = GoldSaucerId, Name = "Gold Saucer", Key = "label.preset.goldsaucer", IsPreset = true },
     ];
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public bool IsPreset { get; init; }
+
+    /// <summary>Translation key of a preset label (its Name stays English); null for user labels.</summary>
+    public string? Key { get; init; }
 }

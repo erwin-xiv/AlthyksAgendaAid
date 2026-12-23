@@ -358,7 +358,7 @@ public class MainWindow : Window, IDisposable
         ImGui.TextColored(Theme.Dim, caption);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(width);
-        if (ImGui.BeginCombo(id, labelId == Guid.Empty ? "Any" : tasks.GetLabel(labelId).Name))
+        if (ImGui.BeginCombo(id, labelId == Guid.Empty ? "Any" : Formatting.LabelName(tasks.GetLabel(labelId))))
         {
             if (ImGui.Selectable("Any", labelId == Guid.Empty))
             {
@@ -368,7 +368,7 @@ public class MainWindow : Window, IDisposable
 
             foreach (var label in tasks.AllLabels)
             {
-                if (ImGui.Selectable(label.Name, labelId == label.Id))
+                if (ImGui.Selectable(Formatting.LabelName(label), labelId == label.Id))
                 {
                     labelId = label.Id;
                     changed = true;
@@ -450,7 +450,7 @@ public class MainWindow : Window, IDisposable
             ImGui.SameLine();
         }
 
-        var title = task.Title;
+        var title = Formatting.TaskTitle(task);
         var buttonSize = new Vector2(ImGui.GetFrameHeight());
         var spacing = ImGui.GetStyle().ItemSpacing.X;
 
@@ -532,7 +532,7 @@ public class MainWindow : Window, IDisposable
         }
 
         if (task.LabelIds.Count > 0)
-            DrawLabelPills(task.LabelIds.Select(id => tasks.GetLabel(id).Name), pad.X);
+            DrawLabelPills(task.LabelIds.Select(id => Formatting.LabelName(tasks.GetLabel(id))), pad.X);
 
         if (task.DueDate is { } dueDate && !due)
         {
@@ -623,7 +623,7 @@ public class MainWindow : Window, IDisposable
                 2 => !completed,
                 _ => true,
             };
-        }).OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }).OrderBy(Formatting.TaskTitle, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         if (filtered.Count == 0)
             ImGui.TextColored(Theme.Dim, "No tasks.");
@@ -654,7 +654,7 @@ public class MainWindow : Window, IDisposable
             ImGui.PushID(label.Id.ToString());
             if (label.IsPreset)
             {
-                ImGui.TextColored(Theme.Dim, $"{label.Name} (preset)");
+                ImGui.TextColored(Theme.Dim, $"{Formatting.LabelName(label)} (preset)");
             }
             else
             {

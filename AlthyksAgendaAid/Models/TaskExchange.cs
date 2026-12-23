@@ -44,7 +44,7 @@ public static class TaskExchange
     {
         var dto = new TaskDto
         {
-            Title = task.Title,
+            Title = Localization.Formatting.TaskTitle(task),
             Description = string.IsNullOrWhiteSpace(task.Description) ? null : task.Description,
             Labels = labelNames.Any() ? labelNames.ToList() : null,
             Due = task.DueDate?.ToString(DateFormat, CultureInfo.InvariantCulture),

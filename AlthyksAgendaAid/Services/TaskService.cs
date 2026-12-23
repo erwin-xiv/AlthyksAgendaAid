@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AlthyksAgendaAid.Localization;
 using AlthyksAgendaAid.Models;
 
 namespace AlthyksAgendaAid.Services;
@@ -61,7 +62,7 @@ public class TaskService
                 continue;
             }
 
-            task.Title = definition.Title;
+            task.Title = Loc.English(definition.TitleKey);
             task.LabelIds = definition.Labels.ToList();
             task.Repetition = definition.Repetition;
             task.OwnerCharacterId = null;
@@ -261,5 +262,5 @@ public class TaskService
     public IEnumerable<TaskItem> GetOverviewOrder(IEnumerable<TaskItem> tasks) => tasks
         .OrderBy(t => IsDue(t) ? 0 : 1)
         .ThenBy(t => GetState(t) == TaskState.Done ? 1 : 0)
-        .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase);
+        .ThenBy(Formatting.TaskTitle, StringComparer.CurrentCultureIgnoreCase);
 }
