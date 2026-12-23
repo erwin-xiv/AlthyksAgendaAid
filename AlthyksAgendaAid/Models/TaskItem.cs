@@ -10,6 +10,15 @@ public enum TaskState
     Done = 2,
 }
 
+public enum RepetitionCategory
+{
+    None = 0,
+    Daily = 1,
+    Weekly = 2,
+    Monthly = 3,
+    Custom = 4,
+}
+
 public enum RepeatUnit
 {
     Days = 0,
@@ -106,47 +115,22 @@ public class RepetitionPattern
         return firstOfMonth.AddDays(offset + 7 * (Math.Max(1, WeekOfMonth) - 1));
     }
 
-
-    /// <summary>Basic cadence without time details, e.g. "daily" or "every 3 weeks".</summary>
-    public string Category
+    /// <summary>Coarse cadence: every day/week/month, or Custom for any interval above 1.</summary>
+    public RepetitionCategory Cadence
     {
         get
         {
-            var n = Math.Max(1, Interval);
-            if (n == 1)
-            {
-                return Unit switch
-                {
-                    RepeatUnit.Days => "daily",
-                    RepeatUnit.Weeks => "weekly",
-                    _ => "monthly",
-                };
-            }
+            if (Math.Max(1, Interval) > 1)
+                return RepetitionCategory.Custom;
 
-            return $"every {n} {Unit.ToString().ToLowerInvariant()}";
+            return Unit switch
+            {
+                RepeatUnit.Days => RepetitionCategory.Daily,
+                RepeatUnit.Weeks => RepetitionCategory.Weekly,
+                _ => RepetitionCategory.Monthly,
+            };
         }
     }
-
-    /// <summary>Cadence including the time details, e.g. "weekly on Monday at 08:00".</summary>
-    public string Describe()
-    {
-        var time = $"{(int)TimeOfDay.TotalHours % 24:00}:{TimeOfDay.Minutes:00}";
-        return Unit switch
-        {
-            RepeatUnit.Days => $"{Category} at {time} ST",
-            RepeatUnit.Weeks => $"{Category} on {DayOfWeek} at {time} ST",
-            _ => $"{Category} on the {OrdinalWeek(WeekOfMonth)} {DayOfWeek} at {time} ST",
-        };
-    }
-
-    public static string OrdinalWeek(int week) => week switch
-    {
-        1 => "1st",
-        2 => "2nd",
-        3 => "3rd",
-        4 => "4th",
-        _ => "last",
-    };
 }
 
 [Serializable]

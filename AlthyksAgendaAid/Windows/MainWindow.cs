@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using AlthyksAgendaAid.Localization;
 using AlthyksAgendaAid.Models;
 using AlthyksAgendaAid.Services;
 using Dalamud.Bindings.ImGui;
@@ -24,9 +25,9 @@ public enum Section
 
 public class MainWindow : Window, IDisposable
 {
-    private static readonly string[] RepetitionFilters = ["Any", "None", "Daily", "Weekly", "Monthly", "Custom"];
-    private static readonly string[] StateFilters = ["All", "Open", "In Progress", "Done"];
-    private static readonly string[] CompletedFilters = ["Any", "Completed before", "Never completed"];
+    private static string[] RepetitionFilters => Formatting.RepetitionFilterNames();
+    private static string[] StateFilters => Formatting.StateFilterNames();
+    private static string[] CompletedFilters => Formatting.CompletedFilterNames();
 
     private readonly Plugin plugin;
     private readonly TaskService tasks;
@@ -390,10 +391,9 @@ public class MainWindow : Window, IDisposable
         if (filterIndex == 0)
             return true;
 
-        var category = task.Repetition is null
-            ? "None"
-            : char.ToUpperInvariant(task.Repetition.Category[0]) + task.Repetition.Category[1..];
-        return string.Equals(category, RepetitionFilters[filterIndex], StringComparison.OrdinalIgnoreCase);
+        // Index 0 is "Any"; the following entries follow the RepetitionCategory order.
+        var category = task.Repetition?.Cadence ?? RepetitionCategory.None;
+        return category == (RepetitionCategory)(filterIndex - 1);
     }
 
     private void DrawTaskRow(TaskItem task, bool withState, bool showButtons = true)
@@ -446,7 +446,7 @@ public class MainWindow : Window, IDisposable
                 tasks.CycleState(task);
             ImGui.PopStyleColor();
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip($"{state} (click to change)");
+                ImGui.SetTooltip($"{Formatting.StateName(state)} (click to change)");
             ImGui.SameLine();
         }
 
@@ -459,13 +459,13 @@ public class MainWindow : Window, IDisposable
         var markers = new List<(FontAwesomeIcon Icon, string Tooltip, bool Muted)>();
         if (tasks.GetLastCompleted(task) is { } lastCompleted)
         {
-            var completed = TaskService.DescribeLastCompleted(lastCompleted);
+            var completed = Formatting.LastCompleted(lastCompleted);
             var done = state == TaskState.Done;
             markers.Add((FontAwesomeIcon.CheckCircle, done ? $"completed: {completed}" : $"last done: {completed}", !done));
         }
 
         if (task.Repetition is { } repetition)
-            markers.Add((FontAwesomeIcon.History, $"repeats {repetition.Describe()}", false));
+            markers.Add((FontAwesomeIcon.History, $"repeats {Formatting.Describe(repetition)}", false));
 
         var markerStep = buttonSize.X + spacing;
         var buttonsWidth = showButtons ? buttonSize.X * 2 + spacing : 0;
@@ -610,12 +610,8 @@ public class MainWindow : Window, IDisposable
 
         var filtered = tasks.Tasks.Where(t =>
         {
-            if (repetitionFilter != 0)
-            {
-                var category = t.Repetition is null ? "None" : char.ToUpperInvariant(t.Repetition.Category[0]) + t.Repetition.Category[1..];
-                if (!string.Equals(category, RepetitionFilters[repetitionFilter], StringComparison.OrdinalIgnoreCase))
-                    return false;
-            }
+            if (!MatchesRepetition(t, repetitionFilter))
+                return false;
 
             if (!MatchesLabel(t, labelFilter))
                 return false;

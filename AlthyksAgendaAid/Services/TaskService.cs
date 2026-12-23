@@ -262,24 +262,4 @@ public class TaskService
         .OrderBy(t => IsDue(t) ? 0 : 1)
         .ThenBy(t => GetState(t) == TaskState.Done ? 1 : 0)
         .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase);
-
-    public static string DescribeLastCompleted(DateTime? utc)
-    {
-        if (utc is not { } t)
-            return "never";
-
-        var span = DateTime.UtcNow - t;
-        if (span < TimeSpan.FromMinutes(1)) return "just now";
-        if (span < TimeSpan.FromHours(1)) return $"{(int)span.TotalMinutes} minutes ago";
-        if (span < TimeSpan.FromHours(24) && t.ToLocalTime().Date == DateTime.Now.Date)
-            return $"{(int)span.TotalHours} hours ago";
-
-        var days = (DateTime.Now.Date - t.ToLocalTime().Date).Days;
-        return days switch
-        {
-            <= 0 => $"{(int)span.TotalHours} hours ago",
-            1 => "yesterday",
-            _ => $"{days} days ago",
-        };
-    }
 }

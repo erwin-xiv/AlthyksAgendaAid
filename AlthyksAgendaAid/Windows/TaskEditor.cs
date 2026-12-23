@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using AlthyksAgendaAid.Localization;
 using AlthyksAgendaAid.Models;
 using AlthyksAgendaAid.Services;
 using Dalamud.Bindings.ImGui;
@@ -12,9 +13,9 @@ namespace AlthyksAgendaAid.Windows;
 public class TaskEditor
 {
     private const string DateFormat = "yyyy-MM-dd";
-    private static readonly string[] UnitNames = ["day(s)", "week(s)", "month(s)"];
-    private static readonly string[] DayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    private static readonly string[] WeekNames = ["1st", "2nd", "3rd", "4th", "last"];
+    private static string[] UnitNames => Formatting.UnitNames();
+    private static string[] DayNames => Formatting.DayNames();
+    private static string[] WeekNames => Formatting.WeekNames();
 
     private readonly TaskService tasks;
     private readonly TaskItem? existing;
