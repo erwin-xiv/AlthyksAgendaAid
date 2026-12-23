@@ -62,10 +62,10 @@ public sealed class DtrService : IDisposable
         entry.Text = builder.Build();
 
         var tooltip = $"Todos: {counts.Todo}";
-        if (counts.InProgress > 0)
-            tooltip += $" - In Progress: {counts.InProgress}";
         if (counts.Due > 0)
             tooltip += $" - Due: {counts.Due}";
+        if (counts.InProgress > 0)
+            tooltip += $" - In Progress: {counts.InProgress}";
         tooltip += $" - Done: {counts.Done}";
 
         if (tooltip != lastTooltip)
