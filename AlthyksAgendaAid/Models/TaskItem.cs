@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace AlthyksAgendaAid.Models;
 
@@ -59,6 +60,7 @@ public class RepetitionPattern
 
     public LeadUnit DueLeadUnit { get; set; } = LeadUnit.Hours;
 
+    [JsonIgnore]
     public TimeSpan DueLead => LeadToTimeSpan(DueLeadAmount, DueLeadUnit);
 
     /// <summary>Largest lead amount that can be entered or imported.</summary>
@@ -225,6 +227,7 @@ public class RepetitionPattern
     }
 
     /// <summary>Coarse cadence: every day/week/month, or Custom for any interval above 1.</summary>
+    [JsonIgnore]
     public RepetitionCategory Cadence
     {
         get
