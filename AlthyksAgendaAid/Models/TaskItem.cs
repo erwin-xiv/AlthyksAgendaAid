@@ -251,6 +251,9 @@ public class TaskItem
 
     /// <summary>Due date and time in local time; a plain date (time 00:00) is due from the start of that day.</summary>
     public DateTime? DueDate { get; set; }
+
+    /// <summary>Raise an alarm (flashing status bar entry, optional sound) when this task becomes due.</summary>
+    public bool Alarm { get; set; }
     public RepetitionPattern? Repetition { get; set; }
 
     /// <summary>

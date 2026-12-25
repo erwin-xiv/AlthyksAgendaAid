@@ -28,6 +28,7 @@ public static class TaskExchange
         [JsonProperty("description")] public string? Description { get; set; }
         [JsonProperty("labels")] public List<string>? Labels { get; set; }
         [JsonProperty("due")] public string? Due { get; set; }
+        [JsonProperty("alarm")] public bool? Alarm { get; set; }
         [JsonProperty("repeat")] public RepeatDto? Repeat { get; set; }
     }
 
@@ -50,6 +51,7 @@ public static class TaskExchange
             Description = string.IsNullOrWhiteSpace(task.Description) ? null : task.Description,
             Labels = labelNames.Any() ? labelNames.ToList() : null,
             Due = task.DueDate is { } due ? DueDateText.Format(due) : null,
+            Alarm = task.Alarm ? true : null,
         };
 
         if (task.Repetition is { } r)
@@ -99,6 +101,8 @@ public static class TaskExchange
             if (!string.IsNullOrWhiteSpace(name) && !labelNames.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase))
                 labelNames.Add(name.Trim());
         }
+
+        task.Alarm = dto.Alarm == true;
 
         if (dto.Due is not null)
         {

@@ -26,6 +26,7 @@ public class TaskEditor
     private List<Guid> labelIds = [];
     private bool isVisible;
     private bool hasDue;
+    private bool alarm;
     private string dueText = string.Empty;
     private string dueTimeText = string.Empty;
     private bool repeats;
@@ -61,6 +62,7 @@ public class TaskEditor
         labelIds = source?.LabelIds.ToList() ?? [];
         pendingLabelNames = [];
         hasDue = source?.DueDate is not null;
+        alarm = source?.Alarm ?? false;
         var dueDefault = source?.DueDate ?? Clock.Now.Date.AddHours(Clock.Now.Hour + 1);
         dueText = dueDefault.ToString(DateFormat, CultureInfo.InvariantCulture);
         dueTimeText = FormatTime(dueDefault.TimeOfDay);
@@ -84,6 +86,7 @@ public class TaskEditor
         Title = title.Trim(),
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
         LabelIds = labelIds.ToList(),
+        Alarm = alarm,
         DueDate = hasDue && TryParseDate(dueText, out var dueDay) && TryParseTime(dueTimeText, out var dueTime)
             ? dueDay.Date + dueTime
             : null,
@@ -380,6 +383,14 @@ public class TaskEditor
                 }
             }
         }
+
+        // An alarm only makes sense for a task that can become due: it has a due date or a lead time.
+        var canAlarm = hasDue || (repeats && hasLead);
+        ImGui.BeginDisabled(!canAlarm);
+        ImGui.Checkbox(Loc.Id("editor.alarm", "alarm"), ref alarm);
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(Loc.T(canAlarm ? "editor.alarm.hint" : "editor.alarm.needs_due"));
     }
 
     private static void Caption(string text, float column)
@@ -403,6 +414,7 @@ public class TaskEditor
         task.Description = draft.Description;
         task.LabelIds = draft.LabelIds;
         task.DueDate = draft.DueDate;
+        task.Alarm = draft.Alarm;
         task.Repetition = draft.Repetition;
 
         tasks.UpdateOwnership(task);
