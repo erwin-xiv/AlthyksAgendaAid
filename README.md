@@ -17,8 +17,11 @@ glance what is still open.
 
 - **Presets** for common recurring activities (Duty Roulette bonuses, Jumbo Cactpot, Wondrous Tails, Custom Deliveries,
   Weekly Hunt targets, Fashion Report and more), using the official in-game terms.
-- **Your own tasks** with title, description, due date and labels.
+- **Your own tasks** with title, description, due date and time (local time) and labels.
 - **Flexible repetition**: daily, weekly, monthly or custom intervals, resetting at a time you choose (Server Time).
+  Repeating tasks can be marked as due a set time (minutes, hours or days) before their next reset.
+- **Alarms**: tasks can raise an alarm when they become due. The status bar entry flashes red, with an optional sound
+  (chosen per character). See [Alarms](#alarms).
 - **Task states** (open, in progress, done), plus filters by state, repetition and label.
 - **Per-character tracking**: tasks can be hidden for characters where they don't apply.
 - **Status bar entry** showing your open tasks at a glance.
@@ -41,6 +44,28 @@ glance what is still open.
 | `/aaa` | Alias for `/agenda` |
 | `/agenda config` | Toggle the settings window |
 | `/agenda keys` | Debug: show translation keys instead of texts (toggle, not saved) |
+| `/agenda debugtime <value>` | Testing aid: shift the plugin's clock to try out due dates, resets and alarms without waiting. `+90m`, `-2h` and `+1d` move it relative to now; `2026-12-26 14:00` sets it to a local date and time; `off` returns to real time; without a value it shows the current state. The shift is not saved, and the status bar tooltip shows a note while it is active. |
+| `/agenda debugsound <1-16>` | Testing aid: play the sound of `<se.N>` in chat after 1.5 seconds. `/agenda debugsound raw <id>` plays an internal sound effect id instead. |
+
+
+## Alarms
+
+A task becomes **due** when
+- its due date and time (in your local time) have been reached, or
+- for a repeating task with a lead time set, the time is within that lead before its next reset.
+
+Done tasks are never due. Completing a repeating task ends its due state until the next window begins: after a reset
+the task is open again and becomes due once more at the start of its next lead time.
+
+Tick **Alarm when due** in the task editor (it needs a due date or a lead time) to be alerted when such a task becomes
+due:
+
+- The status bar entry flickers between its normal look and all red.
+- If *Settings → Alarms → Play a sound* is on, a sound plays once. The sound is one of the game's 16 interface sounds
+  (the ones behind `<se.1>` to `<se.16>` in chat); the choice and the on/off setting are saved per character.
+- Click the status bar entry to acknowledge the alarm. It stays quiet until another task becomes due.
+- Alarms are checked right after you log in with a character, then about once a minute and whenever a task changes,
+  so an alarm can be up to a minute late. Hidden tasks do not raise alarms.
 
 
 ## Languages
@@ -76,6 +101,12 @@ Requirements:
 Open `AlthyksAgendaAid.sln` in Visual Studio and build (`Debug|x64` or `Release|x64`), or run `dotnet build`.
 
 The output lands in `AlthyksAgendaAid\bin\x64\<Configuration>\`.
+
+
+### Running the tests
+
+`dotnet test AlthyksAgendaAid.Tests` runs the unit tests for the pure logic (repetition and due calculation, alarm
+tracking, task exchange format, settings).
 
 
 ### Loading in-game
