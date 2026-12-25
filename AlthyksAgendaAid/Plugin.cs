@@ -29,6 +29,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public readonly WindowSystem WindowSystem = new("AlthyksAgendaAid");
     private readonly TaskService tasks;
+    private readonly AlarmService alarm;
     private readonly DtrService dtr;
     private MainWindow MainWindow { get; }
     private TaskEditorWindow TaskEditorWindow { get; }
@@ -36,7 +37,15 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CommandInfo commandInfo;
     private readonly CommandInfo aliasInfo;
 
-    private long lastUpdate;
+    // Throttles: the status bar and the character check run every second, the repeating-task reset every 10 seconds,
+    // the alarm check every minute (and additionally whenever tasks change).
+    private const long DtrIntervalMs = 1000;
+    private const long ResetIntervalMs = 10_000;
+    private const long AlarmIntervalMs = 60_000;
+
+    private long lastDtrUpdate;
+    private long lastReset;
+    private long lastAlarmCheck;
 
     public Plugin()
     {
@@ -52,7 +61,10 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(TaskEditorWindow);
         WindowSystem.AddWindow(MainWindow);
 
-        dtr = new DtrService(Configuration, tasks, ToggleMainUiOnOverview);
+        alarm = new AlarmService(tasks);
+        tasks.Changed += alarm.Check;
+
+        dtr = new DtrService(Configuration, tasks, OnDtrClick);
 
         commandInfo = new CommandInfo(OnCommand);
         aliasInfo = new CommandInfo(OnCommand);
@@ -69,6 +81,7 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         Framework.Update -= OnFrameworkUpdate;
+        tasks.Changed -= alarm.Check;
         PluginInterface.UiBuilder.Draw -= Draw;
         PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
@@ -105,10 +118,23 @@ public sealed class Plugin : IDalamudPlugin
     private void OnFrameworkUpdate(IFramework framework)
     {
         var now = System.Environment.TickCount64;
-        if (now - lastUpdate >= 1000)
+
+        if (now - lastReset >= ResetIntervalMs)
         {
-            lastUpdate = now;
+            lastReset = now;
             tasks.ResetDueRepeatingTasks();
+        }
+
+        if (now - lastAlarmCheck >= AlarmIntervalMs)
+        {
+            lastAlarmCheck = now;
+            alarm.Check();
+        }
+
+        if (now - lastDtrUpdate >= DtrIntervalMs)
+        {
+            lastDtrUpdate = now;
+            alarm.Tick();
             dtr.Update();
         }
     }
@@ -156,6 +182,7 @@ public sealed class Plugin : IDalamudPlugin
             }
 
             tasks.ResetDueRepeatingTasks();
+            alarm.Check();
             dtr.Update();
         }
 
@@ -186,6 +213,13 @@ public sealed class Plugin : IDalamudPlugin
     {
         commandInfo.HelpMessage = Loc.T("cmd.help", DisplayName, CommandName);
         aliasInfo.HelpMessage = Loc.T("cmd.alias", CommandName);
+    }
+
+    /// <summary>Clicking the status bar entry acknowledges a running alarm and toggles the overview.</summary>
+    private void OnDtrClick()
+    {
+        alarm.Acknowledge();
+        ToggleMainUiOnOverview();
     }
 
     public void ToggleMainUi() => MainWindow.Toggle();

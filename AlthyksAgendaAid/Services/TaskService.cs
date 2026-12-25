@@ -96,7 +96,16 @@ public class TaskService
         return finished.Count;
     }
 
-    public void Save() => configuration.Save();
+    public void Save() => Persist();
+
+    /// <summary>Raised after task data changed (state, visibility, edits, resets), so dependants can re-evaluate.</summary>
+    public event Action? Changed;
+
+    private void Persist()
+    {
+        configuration.Save();
+        Changed?.Invoke();
+    }
 
     // ---- Labels -------------------------------------------------------------------------------
 
@@ -139,7 +148,7 @@ public class TaskService
         configuration.Tasks.Remove(task);
         foreach (var perCharacter in configuration.Progress.Values)
             perCharacter.Remove(task.Id);
-        configuration.Save();
+        Persist();
     }
 
     // ---- Per-character progress ---------------------------------------------------------------
@@ -174,7 +183,7 @@ public class TaskService
         progress.State = state;
         if (state == TaskState.Done)
             progress.LastCompleted = Clock.UtcNow;
-        configuration.Save();
+        Persist();
     }
 
     /// <summary>Clicking the state control: Open -> In Progress -> Done -> Open.</summary>
@@ -194,7 +203,7 @@ public class TaskService
             return;
 
         progress.Visible = visible;
-        configuration.Save();
+        Persist();
     }
 
     public DateTime? GetLastCompleted(TaskItem task) => GetProgress(task)?.LastCompleted;
@@ -236,7 +245,7 @@ public class TaskService
         }
 
         if (changed)
-            configuration.Save();
+            Persist();
     }
 
     public TaskCounts GetCounts()
