@@ -734,9 +734,28 @@ public class MainWindow : Window, IDisposable
             var sound = character != 0 ? config.GetAlarmSound(character) : CharacterSettings.DefaultAlarmSound;
             if (ImGui.Checkbox(Loc.Id("settings.alarm_sound", "alarmSound"), ref sound))
                 config.SetAlarmSound(character, sound);
+
+            // Sound selection ("Type 1" to "Type 16", the numbers of <se.N> in chat) and a play button for it.
+            var soundNumber = character != 0 ? config.GetAlarmSoundNumber(character) : (int)AlarmSound.DefaultNumber;
+            var soundNames = Enumerable.Range((int)AlarmSound.MinNumber, (int)(AlarmSound.MaxNumber - AlarmSound.MinNumber + 1))
+                .Select(n => Loc.T("settings.alarm_sound.type", n)).ToArray();
+            var selected = soundNumber - (int)AlarmSound.MinNumber;
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(Loc.T("settings.alarm_sound.choice"));
             ImGui.SameLine();
-            if (ImGui.Button(Loc.Id("settings.alarm_sound.test", "alarmSoundTest")))
-                AlarmSound.Play();
+            ImGui.SetNextItemWidth(Controls.ComboWidth(soundNames));
+            if (ImGui.Combo("##alarmSoundType", ref selected, soundNames, soundNames.Length))
+            {
+                soundNumber = selected + (int)AlarmSound.MinNumber;
+                config.SetAlarmSoundNumber(character, soundNumber);
+            }
+
+            ImGui.SameLine();
+            if (ImGuiComponents.IconButton("##alarmSoundPlay", FontAwesomeIcon.Play, null, null, null,
+                    new Vector2(ImGui.GetFrameHeight())))
+                AlarmSound.Play((uint)soundNumber);
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip(Loc.T("settings.alarm_sound.play"));
             ImGui.EndDisabled();
 
             ImGui.TextColored(Theme.Dim, Loc.T(character != 0 ? "settings.alarm_sound.note" : "settings.alarm_sound.login"));

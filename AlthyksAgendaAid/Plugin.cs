@@ -257,7 +257,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         var character = TaskService.CurrentCharacter;
         if (character != 0 && Configuration.GetAlarmSound(character))
-            AlarmSound.Play();
+            AlarmSound.Play((uint)Configuration.GetAlarmSoundNumber(character));
     }
 
     /// <summary>Clicking the status bar entry acknowledges a running alarm and toggles the overview.</summary>

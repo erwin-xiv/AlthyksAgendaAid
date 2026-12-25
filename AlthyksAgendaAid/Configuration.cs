@@ -56,6 +56,17 @@ public class Configuration : IPluginConfiguration
         Save();
     }
 
+    public int GetAlarmSoundNumber(ulong character) =>
+        CharacterSettings.AlarmSoundNumberOf(Characters, character);
+
+    public void SetAlarmSoundNumber(ulong character, int number)
+    {
+        if (!Characters.TryGetValue(character, out var settings))
+            settings = Characters[character] = new CharacterSettings();
+        settings.AlarmSoundNumber = number;
+        Save();
+    }
+
     public void Save()
     {
         Plugin.PluginInterface.SavePluginConfig(this);
@@ -72,7 +83,16 @@ public class CharacterSettings
     /// <summary>Play a sound when an alarm is triggered.</summary>
     public bool AlarmSound { get; set; } = DefaultAlarmSound;
 
+    /// <summary>Chat sound number (<c>&lt;se.N&gt;</c>, 1-16) played for alarms.</summary>
+    public int AlarmSoundNumber { get; set; } = (int)Services.AlarmSound.DefaultNumber;
+
     /// <summary>Alarm sound setting of a character; the default for characters without stored settings.</summary>
     public static bool AlarmSoundOf(IReadOnlyDictionary<ulong, CharacterSettings> characters, ulong character) =>
         characters.TryGetValue(character, out var settings) ? settings.AlarmSound : DefaultAlarmSound;
+
+    /// <summary>Chosen alarm sound number of a character, always within 1-16 (default for unknown characters).</summary>
+    public static int AlarmSoundNumberOf(IReadOnlyDictionary<ulong, CharacterSettings> characters, ulong character) =>
+        characters.TryGetValue(character, out var settings)
+            ? Math.Clamp(settings.AlarmSoundNumber, (int)Services.AlarmSound.MinNumber, (int)Services.AlarmSound.MaxNumber)
+            : (int)Services.AlarmSound.DefaultNumber;
 }

@@ -33,3 +33,42 @@ public class CharacterSettingsTests
         Assert.True(CharacterSettings.AlarmSoundOf(restored, 18014398509481984));
     }
 }
+
+public class AlarmSoundNumberTests
+{
+    [Fact]
+    public void UnknownCharacter_GetsDefaultNumber() =>
+        Assert.Equal(6, CharacterSettings.AlarmSoundNumberOf(new Dictionary<ulong, CharacterSettings>(), 1));
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(16, 16)]
+    [InlineData(0, 1)]
+    [InlineData(99, 16)]
+    [InlineData(-5, 1)]
+    public void StoredNumber_IsClampedToValidRange(int stored, int expected)
+    {
+        var characters = new Dictionary<ulong, CharacterSettings> { [1] = new() { AlarmSoundNumber = stored } };
+        Assert.Equal(expected, CharacterSettings.AlarmSoundNumberOf(characters, 1));
+    }
+
+    [Fact]
+    public void NumberIsPerCharacter_AndSurvivesSerialization()
+    {
+        var characters = new Dictionary<ulong, CharacterSettings>
+        {
+            [1] = new() { AlarmSoundNumber = 3 },
+            [2] = new() { AlarmSoundNumber = 12 },
+        };
+        var restored = JsonConvert.DeserializeObject<Dictionary<ulong, CharacterSettings>>(JsonConvert.SerializeObject(characters))!;
+        Assert.Equal(3, CharacterSettings.AlarmSoundNumberOf(restored, 1));
+        Assert.Equal(12, CharacterSettings.AlarmSoundNumberOf(restored, 2));
+    }
+
+    [Fact]
+    public void OlderSettingsWithoutNumber_GetDefault()
+    {
+        var restored = JsonConvert.DeserializeObject<CharacterSettings>("{\"AlarmSound\":true}")!;
+        Assert.Equal(6, restored.AlarmSoundNumber);
+    }
+}

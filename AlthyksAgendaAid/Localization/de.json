@@ -78,7 +78,9 @@
   "settings.dtr_colored": "Farbige Details verwenden",
   "settings.alarms": "Alarme",
   "settings.alarm_sound": "Ton abspielen, wenn ein Alarm ausgelöst wird",
-  "settings.alarm_sound.test": "Testen",
+  "settings.alarm_sound.choice": "Ton",
+  "settings.alarm_sound.type": "Typ {0}",
+  "settings.alarm_sound.play": "Ausgewählten Ton abspielen",
   "settings.alarm_sound.note": "Wird für jeden Charakter separat gespeichert.",
   "settings.alarm_sound.login": "Melde dich mit einem Charakter an, um diese Einstellung zu ändern.",
 

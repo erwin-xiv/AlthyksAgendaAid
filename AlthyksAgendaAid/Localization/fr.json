@@ -78,7 +78,9 @@
   "settings.dtr_colored": "Utiliser des détails colorés",
   "settings.alarms": "Alarmes",
   "settings.alarm_sound": "Jouer un son lorsqu'une alarme se déclenche",
-  "settings.alarm_sound.test": "Tester",
+  "settings.alarm_sound.choice": "Son",
+  "settings.alarm_sound.type": "Type {0}",
+  "settings.alarm_sound.play": "Jouer le son sélectionné",
   "settings.alarm_sound.note": "Enregistré séparément pour chaque personnage.",
   "settings.alarm_sound.login": "Connectez-vous avec un personnage pour modifier ce paramètre.",
 

@@ -78,7 +78,9 @@
   "settings.dtr_colored": "Use colored details",
   "settings.alarms": "Alarms",
   "settings.alarm_sound": "Play a sound when an alarm is triggered",
-  "settings.alarm_sound.test": "Test",
+  "settings.alarm_sound.choice": "Sound",
+  "settings.alarm_sound.type": "Type {0}",
+  "settings.alarm_sound.play": "Play the selected sound",
   "settings.alarm_sound.note": "Saved separately for each character.",
   "settings.alarm_sound.login": "Log in with a character to change this setting.",
 
