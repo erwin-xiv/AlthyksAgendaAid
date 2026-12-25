@@ -8,8 +8,6 @@
 
 <p align="center">A Dalamud plugin for Final Fantasy XIV Online.</p>
 
-⚠️ ***This plugin is in early development and may be unstable. Use at your own risk.*** ⚠️
-
 
 ## What it does
 
