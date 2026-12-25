@@ -52,7 +52,6 @@ public class AlarmTrackerTests
 
         Assert.Equal([B], tracker.Update([A, B]));
         Assert.True(tracker.IsActive);
-        Assert.Equal([B], tracker.Active);
     }
 
     [Fact]
@@ -103,6 +102,5 @@ public class AlarmTrackerTests
         Assert.Single(tracker.Update([A, A]));
         tracker.Acknowledge();
         Assert.False(tracker.IsActive);
-        Assert.Empty(tracker.Active);
     }
 }

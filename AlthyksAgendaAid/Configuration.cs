@@ -50,9 +50,7 @@ public class Configuration : IPluginConfiguration
 
     public void SetAlarmSound(ulong character, bool play)
     {
-        if (!Characters.TryGetValue(character, out var settings))
-            settings = Characters[character] = new CharacterSettings();
-        settings.AlarmSound = play;
+        GetOrAddCharacter(character).AlarmSound = play;
         Save();
     }
 
@@ -61,10 +59,15 @@ public class Configuration : IPluginConfiguration
 
     public void SetAlarmSoundNumber(ulong character, int number)
     {
+        GetOrAddCharacter(character).AlarmSoundNumber = number;
+        Save();
+    }
+
+    private CharacterSettings GetOrAddCharacter(ulong character)
+    {
         if (!Characters.TryGetValue(character, out var settings))
             settings = Characters[character] = new CharacterSettings();
-        settings.AlarmSoundNumber = number;
-        Save();
+        return settings;
     }
 
     public void Save()

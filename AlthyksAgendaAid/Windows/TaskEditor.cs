@@ -12,7 +12,6 @@ namespace AlthyksAgendaAid.Windows;
 /// <summary>Draft-based editor for creating or editing a single task.</summary>
 public class TaskEditor
 {
-    private const string DateFormat = "yyyy-MM-dd";
     private static string[] UnitNames => Formatting.UnitNames();
     private static string[] LeadUnitNames => Formatting.LeadUnitNames();
     private static string[] DayNames => Formatting.DayNames();
@@ -64,7 +63,7 @@ public class TaskEditor
         hasDue = source?.DueDate is not null;
         alarm = source?.Alarm ?? false;
         var dueDefault = source?.DueDate ?? Clock.Now.Date.AddHours(Clock.Now.Hour + 1);
-        dueText = dueDefault.ToString(DateFormat, CultureInfo.InvariantCulture);
+        dueText = DueDateText.FormatDate(dueDefault);
         dueTimeText = FormatTime(dueDefault.TimeOfDay);
         repeats = source?.Repetition is not null;
         unit = (int)(source?.Repetition?.Unit ?? RepeatUnit.Days);
@@ -76,9 +75,11 @@ public class TaskEditor
         leadAmount = source?.Repetition is { DueLeadAmount: > 0 } lead ? lead.DueLeadAmount : 1;
         leadUnit = (int)(source?.Repetition?.DueLeadUnit ?? LeadUnit.Hours);
         weekOfMonth = (source?.Repetition?.WeekOfMonth ?? 1) - 1;
-        endText = (source?.Repetition?.EndDate ?? Clock.Now.Date.AddMonths(1))
-            .ToString(DateFormat, CultureInfo.InvariantCulture);
+        endText = DueDateText.FormatDate(source?.Repetition?.EndDate ?? Clock.Now.Date.AddMonths(1));
     }
+
+    /// <summary>An alarm only makes sense for a task that can become due: it has a due date, or a lead time before the reset.</summary>
+    private bool CanAlarm => hasDue || (repeats && hasLead);
 
     /// <summary>A task (not added to the list) holding the values currently entered in the form.</summary>
     private TaskItem BuildDraft() => new()
@@ -86,8 +87,8 @@ public class TaskEditor
         Title = title.Trim(),
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
         LabelIds = labelIds.ToList(),
-        Alarm = alarm,
-        DueDate = hasDue && TryParseDate(dueText, out var dueDay) && TryParseTime(dueTimeText, out var dueTime)
+        Alarm = alarm && CanAlarm,
+        DueDate = hasDue && DueDateText.TryParseDate(dueText, out var dueDay) && TryParseTime(dueTimeText, out var dueTime)
             ? dueDay.Date + dueTime
             : null,
         Repetition = !repeats
@@ -101,7 +102,7 @@ public class TaskEditor
                 WeekOfMonth = weekOfMonth + 1,
                 DueLeadAmount = hasLead ? leadAmount : 0,
                 DueLeadUnit = (LeadUnit)leadUnit,
-                EndDate = hasEnd && TryParseDate(endText, out var end) ? end : null,
+                EndDate = hasEnd && DueDateText.TryParseDate(endText, out var end) ? end : null,
             },
     };
 
@@ -281,7 +282,7 @@ public class TaskEditor
             ImGui.SameLine();
             ImGui.SetNextItemWidth(Controls.Scale(110));
             ImGui.InputText("##due", ref dueText, 10);
-            var dueDateValid = TryParseDate(dueText, out _);
+            var dueDateValid = DueDateText.TryParseDate(dueText, out _);
             ImGui.SameLine();
             ImGui.SetNextItemWidth(Controls.Scale(60));
             ImGui.InputText("##dueTime", ref dueTimeText, 5);
@@ -290,7 +291,7 @@ public class TaskEditor
             if (!dueDateValid)
             {
                 ImGui.SameLine();
-                ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DateFormat));
+                ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DueDateText.DateFormat));
             }
             else if (!dueTimeValid)
             {
@@ -357,7 +358,7 @@ public class TaskEditor
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(Controls.Scale(90));
                 ImGui.InputInt("##leadAmount", ref leadAmount);
-                leadAmount = Math.Clamp(leadAmount, 1, 9999);
+                leadAmount = Math.Clamp(leadAmount, 1, RepetitionPattern.MaxLeadAmount);
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(Controls.ComboWidth(LeadUnitNames));
                 ImGui.Combo("##leadUnit", ref leadUnit, LeadUnitNames, LeadUnitNames.Length);
@@ -375,17 +376,17 @@ public class TaskEditor
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(Controls.Scale(110));
                 ImGui.InputText("##end", ref endText, 10);
-                endValid = TryParseDate(endText, out _);
+                endValid = DueDateText.TryParseDate(endText, out _);
                 if (!endValid)
                 {
                     ImGui.SameLine();
-                    ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DateFormat));
+                    ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DueDateText.DateFormat));
                 }
             }
         }
 
         // An alarm only makes sense for a task that can become due: it has a due date or a lead time.
-        var canAlarm = hasDue || (repeats && hasLead);
+        var canAlarm = CanAlarm;
         ImGui.BeginDisabled(!canAlarm);
         ImGui.Checkbox(Loc.Id("editor.alarm", "alarm"), ref alarm);
         ImGui.EndDisabled();
@@ -423,13 +424,10 @@ public class TaskEditor
         tasks.Save();
     }
 
-    private static bool TryParseDate(string text, out DateTime date) =>
-        DateTime.TryParseExact(text.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
-
     /// <summary>True when the lead time is at least as long as the (shortest possible) repetition period.</summary>
     private bool LeadCoversWholePeriod()
     {
-        var lead = new RepetitionPattern { DueLeadAmount = leadAmount, DueLeadUnit = (LeadUnit)leadUnit }.DueLead;
+        var lead = RepetitionPattern.LeadToTimeSpan(leadAmount, (LeadUnit)leadUnit);
         var days = (RepeatUnit)unit switch
         {
             RepeatUnit.Days => interval,

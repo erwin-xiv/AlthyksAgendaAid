@@ -14,11 +14,11 @@ public sealed class AlarmTracker
     private readonly HashSet<Guid> current = [];
     private readonly HashSet<Guid> acknowledged = [];
 
-    /// <summary>True while at least one due alarm task has not been acknowledged.</summary>
+    /// <summary>
+    /// True while at least one due alarm task has not been acknowledged. Relies on <c>acknowledged</c> always being a
+    /// subset of <c>current</c>, which <see cref="Update"/> maintains.
+    /// </summary>
     public bool IsActive => current.Count > acknowledged.Count;
-
-    /// <summary>Alarm tasks that are due right now and not acknowledged.</summary>
-    public IReadOnlyCollection<Guid> Active => current.Where(id => !acknowledged.Contains(id)).ToList();
 
     /// <summary>
     /// Feeds the ids of the alarm tasks that are due right now. Returns those that were not due at the previous call,

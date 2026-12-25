@@ -1,7 +1,6 @@
-﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.13.12514.329
+VisualStudioVersion = 18.13.12514.329 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AlthyksAgendaAid", "AlthyksAgendaAid\AlthyksAgendaAid.csproj", "{2294EADB-085A-4BCE-93E1-589B1B5CB41F}"
 EndProject
@@ -17,37 +16,17 @@ EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
-		Debug|Any CPU = Debug|Any CPU
-		Debug|x86 = Debug|x86
 		Release|x64 = Release|x64
-		Release|Any CPU = Release|Any CPU
-		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Debug|x64.ActiveCfg = Debug|x64
 		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Debug|x64.Build.0 = Debug|x64
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Debug|x86.Build.0 = Debug|Any CPU
 		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Release|x64.ActiveCfg = Release|x64
 		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Release|x64.Build.0 = Release|x64
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Release|Any CPU.Build.0 = Release|Any CPU
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Release|x86.ActiveCfg = Release|Any CPU
-		{2294EADB-085A-4BCE-93E1-589B1B5CB41F}.Release|x86.Build.0 = Release|Any CPU
 		{BF548997-0DC8-44BD-8B84-E54952922341}.Debug|x64.ActiveCfg = Debug|Any CPU
 		{BF548997-0DC8-44BD-8B84-E54952922341}.Debug|x64.Build.0 = Debug|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Debug|x86.Build.0 = Debug|Any CPU
 		{BF548997-0DC8-44BD-8B84-E54952922341}.Release|x64.ActiveCfg = Release|Any CPU
 		{BF548997-0DC8-44BD-8B84-E54952922341}.Release|x64.Build.0 = Release|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Release|Any CPU.Build.0 = Release|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Release|x86.ActiveCfg = Release|Any CPU
-		{BF548997-0DC8-44BD-8B84-E54952922341}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

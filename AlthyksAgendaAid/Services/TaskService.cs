@@ -96,12 +96,11 @@ public class TaskService
         return finished.Count;
     }
 
-    public void Save() => Persist();
-
     /// <summary>Raised after task data changed (state, visibility, edits, resets), so dependants can re-evaluate.</summary>
     public event Action? Changed;
 
-    private void Persist()
+    /// <summary>Saves the configuration and notifies dependants that task data changed.</summary>
+    public void Save()
     {
         configuration.Save();
         Changed?.Invoke();
@@ -148,7 +147,7 @@ public class TaskService
         configuration.Tasks.Remove(task);
         foreach (var perCharacter in configuration.Progress.Values)
             perCharacter.Remove(task.Id);
-        Persist();
+        Save();
     }
 
     // ---- Per-character progress ---------------------------------------------------------------
@@ -183,7 +182,7 @@ public class TaskService
         progress.State = state;
         if (state == TaskState.Done)
             progress.LastCompleted = Clock.UtcNow;
-        Persist();
+        Save();
     }
 
     /// <summary>Clicking the state control: Open -> In Progress -> Done -> Open.</summary>
@@ -203,7 +202,7 @@ public class TaskService
             return;
 
         progress.Visible = visible;
-        Persist();
+        Save();
     }
 
     public DateTime? GetLastCompleted(TaskItem task) => GetProgress(task)?.LastCompleted;
@@ -236,6 +235,10 @@ public class TaskService
             if (progress is not { State: TaskState.Done })
                 continue;
 
+            // Heals a completion time from a shifted debug clock after the clock was set back.
+            if (progress.ClampLastCompleted(now))
+                changed = true;
+
             if (pattern.LatestOccurrence(now) is { } occurrence
                 && (progress.LastCompleted is not { } completed || completed < occurrence))
             {
@@ -245,7 +248,7 @@ public class TaskService
         }
 
         if (changed)
-            Persist();
+            Save();
     }
 
     public TaskCounts GetCounts()

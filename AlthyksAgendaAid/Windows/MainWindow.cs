@@ -490,7 +490,7 @@ public class MainWindow : Window, IDisposable
 
         // The title wraps at the window edge, or in front of the markers/buttons.
         ImGui.PushTextWrapPos(groupX - spacing);
-        if (due && task.DueDate is { } overdue && task.IsDueDateReached(Clock.Now))
+        if (due && task.DueDate is { } overdue && overdue <= Clock.Now)
             ImGui.TextColored(Theme.Red, Loc.T("task.due_overdue", title, DueDateText.Format(overdue)));
         else if (due)
             ImGui.TextColored(Theme.Red, Loc.T("task.due_soon", title));
@@ -695,6 +695,22 @@ public class MainWindow : Window, IDisposable
 
     // ---- Settings -----------------------------------------------------------------------------
 
+    // The sound names only change with the language (or the translation-key debug view), not per frame.
+    private string[]? soundNames;
+    private (Language Language, bool ShowKeys) soundNamesFor;
+
+    private string[] AlarmSoundNames()
+    {
+        var key = (Loc.Current, Loc.ShowKeys);
+        if (soundNames is null || soundNamesFor != key)
+        {
+            soundNames = Formatting.AlarmSoundNames();
+            soundNamesFor = key;
+        }
+
+        return soundNames;
+    }
+
     private void DrawSettings()
     {
         var config = plugin.Configuration;
@@ -737,8 +753,7 @@ public class MainWindow : Window, IDisposable
 
             // Sound selection ("Type 1" to "Type 16", the numbers of <se.N> in chat) and a play button for it.
             var soundNumber = character != 0 ? config.GetAlarmSoundNumber(character) : (int)AlarmSound.DefaultNumber;
-            var soundNames = Enumerable.Range((int)AlarmSound.MinNumber, (int)(AlarmSound.MaxNumber - AlarmSound.MinNumber + 1))
-                .Select(n => Loc.T("settings.alarm_sound.type", n)).ToArray();
+            var soundNames = AlarmSoundNames();
             var selected = soundNumber - (int)AlarmSound.MinNumber;
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(Loc.T("settings.alarm_sound.choice"));

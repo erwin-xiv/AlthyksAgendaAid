@@ -78,6 +78,11 @@ public static class Formatting
 
     public static string[] LeadUnitNames() => [Loc.T("leadunit.minutes"), Loc.T("leadunit.hours"), Loc.T("leadunit.days")];
 
+    /// <summary>"Type 1" to "Type 16": the alarm sounds, numbered like <c><se.N></c> in chat.</summary>
+    public static string[] AlarmSoundNames() =>
+        Enumerable.Range((int)AlarmSound.MinNumber, (int)(AlarmSound.MaxNumber - AlarmSound.MinNumber + 1))
+            .Select(n => Loc.T("settings.alarm_sound.type", n)).ToArray();
+
     /// <summary>Monday first, matching the editor's combo order.</summary>
     public static string[] DayNames() => Enumerable.Range(1, 7).Select(i => DayName((DayOfWeek)(i % 7))).ToArray();
 

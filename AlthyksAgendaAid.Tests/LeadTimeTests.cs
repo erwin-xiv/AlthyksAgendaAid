@@ -176,3 +176,34 @@ public class LeadTimeTests
         Assert.DoesNotContain("dueBefore", json);
     }
 }
+
+public class CompletionClampTests
+{
+    private static DateTime Utc(int d, int h) => new(2026, 12, d, h, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void CompletionInTheFuture_IsSetBackToNow()
+    {
+        var progress = new TaskProgress { LastCompleted = Utc(26, 12) };
+        Assert.True(progress.ClampLastCompleted(Utc(25, 12)));
+        Assert.Equal(Utc(25, 12), progress.LastCompleted);
+    }
+
+    [Theory]
+    [InlineData(25, 12)]
+    [InlineData(24, 3)]
+    public void CompletionNotInTheFuture_IsKept(int day, int hour)
+    {
+        var progress = new TaskProgress { LastCompleted = Utc(day, hour) };
+        Assert.False(progress.ClampLastCompleted(Utc(25, 12)));
+        Assert.Equal(Utc(day, hour), progress.LastCompleted);
+    }
+
+    [Fact]
+    public void NeverCompleted_StaysNull()
+    {
+        var progress = new TaskProgress();
+        Assert.False(progress.ClampLastCompleted(Utc(25, 12)));
+        Assert.Null(progress.LastCompleted);
+    }
+}

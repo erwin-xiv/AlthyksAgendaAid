@@ -13,7 +13,6 @@ namespace AlthyksAgendaAid.Models;
 /// </summary>
 public static class TaskExchange
 {
-    private const string DateFormat = "yyyy-MM-dd";
 
     private static readonly JsonSerializerSettings Settings = new()
     {
@@ -63,7 +62,7 @@ public static class TaskExchange
                 Time = $"{r.TimeOfDay.Hours:00}:{r.TimeOfDay.Minutes:00}",
                 Day = r.Unit == RepeatUnit.Days ? null : r.DayOfWeek.ToString(),
                 Week = r.Unit == RepeatUnit.Months ? r.WeekOfMonth : null,
-                End = r.EndDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
+                End = r.EndDate is { } end ? DueDateText.FormatDate(end) : null,
                 DueBefore = r.DueLeadAmount > 0 ? RepetitionPattern.FormatLead(r.DueLeadAmount, r.DueLeadUnit) : null,
             };
         }
@@ -172,7 +171,7 @@ public static class TaskExchange
 
             if (r.End is not null)
             {
-                if (!TryParseDate(r.End, out var end))
+                if (!DueDateText.TryParseDate(r.End, out var end))
                 {
                     error = Loc.T("import.bad_end", r.End);
                     return false;
@@ -199,6 +198,4 @@ public static class TaskExchange
         return true;
     }
 
-    private static bool TryParseDate(string text, out DateTime date) =>
-        DateTime.TryParseExact(text.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 }

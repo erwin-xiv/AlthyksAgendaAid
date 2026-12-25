@@ -68,6 +68,7 @@ public sealed class Plugin : IDalamudPlugin
 
         alarm = new AlarmService(tasks);
         tasks.Changed += alarm.Check;
+        alarm.Triggered += OnAlarmTriggered;
 
         dtr = new DtrService(Configuration, tasks, alarm, OnDtrClick);
 
@@ -88,6 +89,7 @@ public sealed class Plugin : IDalamudPlugin
         shutdown.Cancel();
         Framework.Update -= OnFrameworkUpdate;
         tasks.Changed -= alarm.Check;
+        alarm.Triggered -= OnAlarmTriggered;
         PluginInterface.UiBuilder.Draw -= Draw;
         PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;

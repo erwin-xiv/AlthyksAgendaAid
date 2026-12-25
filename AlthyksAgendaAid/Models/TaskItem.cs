@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 
 namespace AlthyksAgendaAid.Models;
@@ -58,13 +59,18 @@ public class RepetitionPattern
 
     public LeadUnit DueLeadUnit { get; set; } = LeadUnit.Hours;
 
-    public TimeSpan DueLead => DueLeadAmount <= 0
+    public TimeSpan DueLead => LeadToTimeSpan(DueLeadAmount, DueLeadUnit);
+
+    /// <summary>Largest lead amount that can be entered or imported.</summary>
+    public const int MaxLeadAmount = 9999;
+
+    public static TimeSpan LeadToTimeSpan(int amount, LeadUnit unit) => amount <= 0
         ? TimeSpan.Zero
-        : DueLeadUnit switch
+        : unit switch
         {
-            LeadUnit.Minutes => TimeSpan.FromMinutes(DueLeadAmount),
-            LeadUnit.Days => TimeSpan.FromDays(DueLeadAmount),
-            _ => TimeSpan.FromHours(DueLeadAmount),
+            LeadUnit.Minutes => TimeSpan.FromMinutes(amount),
+            LeadUnit.Days => TimeSpan.FromDays(amount),
+            _ => TimeSpan.FromHours(amount),
         };
 
     public static readonly DayOfWeek DefaultDayOfWeek = DayOfWeek.Tuesday;
@@ -131,7 +137,7 @@ public class RepetitionPattern
     public static string FormatLead(int amount, LeadUnit unit) =>
         amount + unit switch { LeadUnit.Minutes => "m", LeadUnit.Days => "d", _ => "h" };
 
-    /// <summary>Parses <see cref="FormatLead"/> text; the amount must be 1 to 9999.</summary>
+    /// <summary>Parses <see cref="FormatLead"/> text; the amount must be 1 to <see cref="MaxLeadAmount"/>.</summary>
     public static bool TryParseLead(string? text, out int amount, out LeadUnit unit)
     {
         amount = 0;
@@ -148,9 +154,8 @@ public class RepetitionPattern
             default: return false;
         }
 
-        return int.TryParse(text.AsSpan(0, text.Length - 1), System.Globalization.NumberStyles.None,
-                   System.Globalization.CultureInfo.InvariantCulture, out amount)
-               && amount is >= 1 and <= 9999;
+        return int.TryParse(text.AsSpan(0, text.Length - 1), NumberStyles.None, CultureInfo.InvariantCulture, out amount)
+               && amount is >= 1 and <= MaxLeadAmount;
     }
 
     /// <summary>The first scheduled occurrence strictly after <paramref name="utcNow"/>, honouring the end date.</summary>
@@ -281,6 +286,19 @@ public class TaskProgress
 
     /// <summary>Hidden tasks stay in the Tasks list but are not shown in the overview or counted for this character.</summary>
     public bool Visible { get; set; } = true;
+
+    /// <summary>
+    /// A completion time later than <paramref name="utcNow"/> cannot be real (it comes from the debug clock being
+    /// shifted, or from a changed system clock) and would block resets until then: it is set back to now.
+    /// </summary>
+    public bool ClampLastCompleted(DateTime utcNow)
+    {
+        if (LastCompleted is not { } completed || completed <= utcNow)
+            return false;
+
+        LastCompleted = utcNow;
+        return true;
+    }
 }
 
 [Serializable]

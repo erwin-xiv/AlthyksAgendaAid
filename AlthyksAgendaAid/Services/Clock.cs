@@ -21,10 +21,10 @@ public static class Clock
     public static void Reset() => Offset = TimeSpan.Zero;
 
     /// <summary>Moves the clock relative to its current reading.</summary>
-    public static void Shift(TimeSpan delta) => Offset += delta;
+    private static void Shift(TimeSpan delta) => Offset += delta;
 
     /// <summary>Sets the clock so that it currently reads <paramref name="localTime"/>.</summary>
-    public static void SetLocal(DateTime localTime) => Offset = localTime - DateTime.Now;
+    private static void SetLocal(DateTime localTime) => Offset = localTime - DateTime.Now;
 
     /// <summary>
     /// Parses a debugtime argument: a relative shift like <c>+90m</c>, <c>-2h</c>, <c>+1d</c>, or an absolute local
@@ -56,8 +56,7 @@ public static class Clock
                 }
             }
         }
-        else if (DateTime.TryParseExact(text, ["yyyy-MM-dd HH:mm", "yyyy-MM-dd"], CultureInfo.InvariantCulture,
-                     DateTimeStyles.None, out var local))
+        else if (Models.DueDateText.TryParse(text, out var local))
         {
             SetLocal(local);
             return true;
