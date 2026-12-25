@@ -173,7 +173,7 @@ public class TaskService
 
         progress.State = state;
         if (state == TaskState.Done)
-            progress.LastCompleted = DateTime.UtcNow;
+            progress.LastCompleted = Clock.UtcNow;
         configuration.Save();
     }
 
@@ -201,7 +201,7 @@ public class TaskService
 
     /// <summary>A task is due once its due date has been reached and it is not done.</summary>
     public bool IsDue(TaskItem task) =>
-        task.DueDate is { } due && due.Date <= DateTime.Now.Date && GetState(task) != TaskState.Done;
+        task.DueDate is { } due && due.Date <= Clock.Now.Date && GetState(task) != TaskState.Done;
 
     /// <summary>
     /// Resets Done repeating tasks to Open once a scheduled occurrence has passed since they were completed.
@@ -212,7 +212,7 @@ public class TaskService
         if (!IsLoggedIn)
             return;
 
-        var now = DateTime.UtcNow;
+        var now = Clock.UtcNow;
         var changed = false;
         foreach (var task in Tasks)
         {

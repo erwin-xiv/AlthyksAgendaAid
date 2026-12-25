@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using AlthyksAgendaAid.Models;
+using AlthyksAgendaAid.Services;
 
 namespace AlthyksAgendaAid.Localization;
 
@@ -129,13 +130,13 @@ public static class Formatting
         if (utc is not { } t)
             return Loc.T("time.never");
 
-        var span = DateTime.UtcNow - t;
+        var span = Clock.UtcNow - t;
         if (span < TimeSpan.FromMinutes(1)) return Loc.T("time.just_now");
         if (span < TimeSpan.FromHours(1)) return Loc.Plural("time.minutes_ago", (int)span.TotalMinutes);
-        if (span < TimeSpan.FromHours(24) && t.ToLocalTime().Date == DateTime.Now.Date)
+        if (span < TimeSpan.FromHours(24) && t.ToLocalTime().Date == Clock.Now.Date)
             return Loc.Plural("time.hours_ago", (int)span.TotalHours);
 
-        var days = (DateTime.Now.Date - t.ToLocalTime().Date).Days;
+        var days = (Clock.Now.Date - t.ToLocalTime().Date).Days;
         return days switch
         {
             <= 0 => Loc.Plural("time.hours_ago", (int)span.TotalHours),

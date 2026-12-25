@@ -22,6 +22,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
     [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
+    [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
 
     public Configuration Configuration { get; }
@@ -114,7 +115,14 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args)
     {
-        switch (args.Trim().ToLowerInvariant())
+        var trimmed = args.Trim();
+        if (trimmed.StartsWith("debugtime", System.StringComparison.OrdinalIgnoreCase))
+        {
+            HandleDebugTime(trimmed["debugtime".Length..].Trim());
+            return;
+        }
+
+        switch (trimmed.ToLowerInvariant())
         {
             case "config":
             case "settings":
@@ -129,6 +137,31 @@ public sealed class Plugin : IDalamudPlugin
                 ToggleMainUiOnOverview();
                 break;
         }
+    }
+
+    /// <summary>
+    /// Testing aid: <c>/agenda debugtime +90m | -2h | +1d | yyyy-MM-dd HH:mm | off</c> shifts the plugin's clock
+    /// (not saved); without argument it reports the current state.
+    /// </summary>
+    private void HandleDebugTime(string argument)
+    {
+        if (argument.Length > 0)
+        {
+            if (argument.Equals("off", System.StringComparison.OrdinalIgnoreCase))
+                Clock.Reset();
+            else if (!Clock.TryApply(argument, out var error))
+            {
+                ChatGui.PrintError($"[debugtime] {error}");
+                return;
+            }
+
+            tasks.ResetDueRepeatingTasks();
+            dtr.Update();
+        }
+
+        ChatGui.Print(Clock.IsShifted
+            ? $"[debugtime] Plugin time is {Clock.Now:yyyy-MM-dd HH:mm:ss} local (offset {Clock.Offset:d\\.hh\\:mm\\:ss})."
+            : "[debugtime] Off, using the real time.");
     }
 
     public void UpdateDtr() => dtr.Update();

@@ -68,6 +68,8 @@ public sealed class DtrService : IDisposable
         if (counts.InProgress > 0)
             tooltip += " - " + Loc.T("dtr.inprogress", counts.InProgress);
         tooltip += " - " + Loc.T("dtr.done", counts.Done);
+        if (Clock.IsShifted)
+            tooltip += $" - [debugtime {Clock.Now:yyyy-MM-dd HH:mm}]";
 
         if (tooltip != lastTooltip)
         {
