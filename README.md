@@ -1,8 +1,38 @@
-# Althyk's Agenda Aid
+<p align="center">
+  <img src="images/icon.png" alt="Althyk's Agenda Aid icon" width="128">
+</p>
 
-A Dalamud plugin for Final Fantasy XIV Online.
+<h1 align="center">Althyk's Agenda Aid</h1>
+
+<p align="center"><em>Keep your agenda in order.</em></p>
+
+<p align="center">A Dalamud plugin for Final Fantasy XIV Online.</p>
 
 ⚠️ ***This plugin is in early development and may be unstable. Use at your own risk.*** ⚠️
+
+
+## What it does
+
+Althyk's Agenda Aid is an in-game to-do list for everything you have to remember in Eorzea: daily and weekly resets,
+weekly rewards, event deadlines and your own errands. Repeating tasks reset on their schedule, so you can see at a
+glance what is still open.
+
+- **Presets** for common recurring activities (Duty Roulette bonuses, Jumbo Cactpot, Wondrous Tails, Custom Deliveries,
+  Weekly Hunt targets, Fashion Report and more), using the official in-game terms.
+- **Your own tasks** with title, description, due date and labels.
+- **Flexible repetition**: daily, weekly, monthly or custom intervals, resetting at a time you choose (Server Time).
+- **Task states** (open, in progress, done), plus filters by state, repetition and label.
+- **Per-character tracking**: tasks can be hidden for characters where they don't apply.
+- **Status bar entry** showing your open tasks at a glance.
+- **Import and export** of tasks via the clipboard.
+- **Two view modes**: a full view with filters and navigation, and a compact list to keep an eye on things while you play.
+
+
+## Screenshots
+
+| Full view | Compact mode |
+| :---: | :---: |
+| <img src="images/01-preview-fullview.png" alt="Full view with filters and navigation" width="420"> | <img src="images/02-preview-compact.png" alt="Compact mode" width="282"> |
 
 
 ## Commands
