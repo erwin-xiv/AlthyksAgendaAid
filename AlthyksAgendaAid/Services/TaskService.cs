@@ -199,9 +199,13 @@ public class TaskService
 
     public DateTime? GetLastCompleted(TaskItem task) => GetProgress(task)?.LastCompleted;
 
-    /// <summary>A task is due once its due date and time (local) have been reached and it is not done.</summary>
+    /// <summary>
+    /// A task is due once its due date and time (local) have been reached, or, for a repeating task, once it is
+    /// within its lead time before the next reset; as long as it is not done.
+    /// </summary>
     public bool IsDue(TaskItem task) =>
-        task.IsDueDateReached(Clock.Now) && GetState(task) != TaskState.Done;
+        GetState(task) != TaskState.Done
+        && (task.IsDueDateReached(Clock.Now) || task.Repetition?.IsInDueWindow(Clock.UtcNow) == true);
 
     /// <summary>
     /// Resets Done repeating tasks to Open once a scheduled occurrence has passed since they were completed.
@@ -246,12 +250,13 @@ public class TaskService
             else
                 open++;
 
-            if (state == TaskState.Open || IsDue(task))
+            var isDue = IsDue(task);
+            if (state == TaskState.Open || isDue)
                 todo++;
 
             if (state == TaskState.InProgress)
                 inProgress++;
-            if (IsDue(task))
+            if (isDue)
                 due++;
         }
 

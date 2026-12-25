@@ -39,6 +39,7 @@ public static class TaskExchange
         [JsonProperty("day")] public string? Day { get; set; }
         [JsonProperty("week")] public int? Week { get; set; }
         [JsonProperty("end")] public string? End { get; set; }
+        [JsonProperty("dueBefore")] public string? DueBefore { get; set; }
     }
 
     public static string ToJson(TaskItem task, IEnumerable<string> labelNames)
@@ -61,6 +62,7 @@ public static class TaskExchange
                 Day = r.Unit == RepeatUnit.Days ? null : r.DayOfWeek.ToString(),
                 Week = r.Unit == RepeatUnit.Months ? r.WeekOfMonth : null,
                 End = r.EndDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
+                DueBefore = r.DueLeadAmount > 0 ? RepetitionPattern.FormatLead(r.DueLeadAmount, r.DueLeadUnit) : null,
             };
         }
 
@@ -173,6 +175,18 @@ public static class TaskExchange
                 }
 
                 pattern.EndDate = end;
+            }
+
+            if (r.DueBefore is not null)
+            {
+                if (!RepetitionPattern.TryParseLead(r.DueBefore, out var amount, out var leadUnit))
+                {
+                    error = Loc.T("import.bad_due_before", r.DueBefore);
+                    return false;
+                }
+
+                pattern.DueLeadAmount = amount;
+                pattern.DueLeadUnit = leadUnit;
             }
 
             task.Repetition = pattern;

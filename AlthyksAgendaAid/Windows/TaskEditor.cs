@@ -14,6 +14,7 @@ public class TaskEditor
 {
     private const string DateFormat = "yyyy-MM-dd";
     private static string[] UnitNames => Formatting.UnitNames();
+    private static string[] LeadUnitNames => Formatting.LeadUnitNames();
     private static string[] DayNames => Formatting.DayNames();
     private static string[] WeekNames => Formatting.WeekNames();
 
@@ -33,6 +34,9 @@ public class TaskEditor
     private bool hasEnd;
     private string endText = string.Empty;
     private string timeText = string.Empty;
+    private bool hasLead;
+    private int leadAmount;
+    private int leadUnit;
     private int dayOfWeek;
     private int weekOfMonth;
     private string? importError;
@@ -66,6 +70,9 @@ public class TaskEditor
         hasEnd = source?.Repetition?.EndDate is not null;
         timeText = FormatTime(source?.Repetition?.TimeOfDay ?? RepetitionPattern.DefaultTime((RepeatUnit)unit));
         dayOfWeek = ToIndex(source?.Repetition?.DayOfWeek ?? RepetitionPattern.DefaultDayOfWeek);
+        hasLead = source?.Repetition is { DueLeadAmount: > 0 };
+        leadAmount = source?.Repetition is { DueLeadAmount: > 0 } lead ? lead.DueLeadAmount : 1;
+        leadUnit = (int)(source?.Repetition?.DueLeadUnit ?? LeadUnit.Hours);
         weekOfMonth = (source?.Repetition?.WeekOfMonth ?? 1) - 1;
         endText = (source?.Repetition?.EndDate ?? Clock.Now.Date.AddMonths(1))
             .ToString(DateFormat, CultureInfo.InvariantCulture);
@@ -89,6 +96,8 @@ public class TaskEditor
                 TimeOfDay = TryParseTime(timeText, out var time) ? time : RepetitionPattern.DefaultTime((RepeatUnit)unit),
                 DayOfWeek = FromIndex(dayOfWeek),
                 WeekOfMonth = weekOfMonth + 1,
+                DueLeadAmount = hasLead ? leadAmount : 0,
+                DueLeadUnit = (LeadUnit)leadUnit,
                 EndDate = hasEnd && TryParseDate(endText, out var end) ? end : null,
             },
     };
@@ -339,6 +348,24 @@ public class TaskEditor
                 ImGui.TextColored(Theme.Red, Loc.T("editor.expected_time"));
             }
 
+            ImGui.Checkbox(Loc.Id("editor.due_before", "hasLead"), ref hasLead);
+            if (hasLead)
+            {
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(Controls.Scale(90));
+                ImGui.InputInt("##leadAmount", ref leadAmount);
+                leadAmount = Math.Clamp(leadAmount, 1, 9999);
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(Controls.ComboWidth(LeadUnitNames));
+                ImGui.Combo("##leadUnit", ref leadUnit, LeadUnitNames, LeadUnitNames.Length);
+
+                if (LeadCoversWholePeriod())
+                {
+                    ImGui.SameLine();
+                    ImGui.TextColored(Theme.Red, Loc.T("editor.lead_too_long"));
+                }
+            }
+
             ImGui.Checkbox(Loc.Id("editor.end_date", "hasEnd"), ref hasEnd);
             if (hasEnd)
             {
@@ -386,6 +413,19 @@ public class TaskEditor
 
     private static bool TryParseDate(string text, out DateTime date) =>
         DateTime.TryParseExact(text.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    /// <summary>True when the lead time is at least as long as the (shortest possible) repetition period.</summary>
+    private bool LeadCoversWholePeriod()
+    {
+        var lead = new RepetitionPattern { DueLeadAmount = leadAmount, DueLeadUnit = (LeadUnit)leadUnit }.DueLead;
+        var days = (RepeatUnit)unit switch
+        {
+            RepeatUnit.Days => interval,
+            RepeatUnit.Weeks => 7 * interval,
+            _ => 28 * interval,
+        };
+        return lead >= TimeSpan.FromDays(days);
+    }
 
     private static bool TryParseTime(string text, out TimeSpan time) =>
         TimeSpan.TryParseExact(text.Trim(), @"h\:mm", CultureInfo.InvariantCulture, out time)

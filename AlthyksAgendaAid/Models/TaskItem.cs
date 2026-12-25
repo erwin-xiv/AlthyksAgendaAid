@@ -26,6 +26,13 @@ public enum RepeatUnit
     Months = 2,
 }
 
+public enum LeadUnit
+{
+    Minutes = 0,
+    Hours = 1,
+    Days = 2,
+}
+
 /// <summary>Repeats every <see cref="Interval"/> <see cref="Unit"/>, optionally until <see cref="EndDate"/>.</summary>
 [Serializable]
 public class RepetitionPattern
@@ -42,6 +49,23 @@ public class RepetitionPattern
 
     /// <summary>For month patterns: which weekday of the month, 1-4, or 5 for the last one.</summary>
     public int WeekOfMonth { get; set; } = 1;
+
+    /// <summary>
+    /// Marks the task as due this long before its next occurrence (the reset): amount in <see cref="DueLeadUnit"/>,
+    /// 0 for no lead. Only unfinished tasks count; a task completed in the window is simply done until the reset.
+    /// </summary>
+    public int DueLeadAmount { get; set; }
+
+    public LeadUnit DueLeadUnit { get; set; } = LeadUnit.Hours;
+
+    public TimeSpan DueLead => DueLeadAmount <= 0
+        ? TimeSpan.Zero
+        : DueLeadUnit switch
+        {
+            LeadUnit.Minutes => TimeSpan.FromMinutes(DueLeadAmount),
+            LeadUnit.Days => TimeSpan.FromDays(DueLeadAmount),
+            _ => TimeSpan.FromHours(DueLeadAmount),
+        };
 
     public static readonly DayOfWeek DefaultDayOfWeek = DayOfWeek.Tuesday;
 
@@ -102,6 +126,86 @@ public class RepetitionPattern
 
         return null;
     }
+
+    /// <summary>Compact text form of a lead time: <c>30m</c>, <c>2h</c> or <c>1d</c>.</summary>
+    public static string FormatLead(int amount, LeadUnit unit) =>
+        amount + unit switch { LeadUnit.Minutes => "m", LeadUnit.Days => "d", _ => "h" };
+
+    /// <summary>Parses <see cref="FormatLead"/> text; the amount must be 1 to 9999.</summary>
+    public static bool TryParseLead(string? text, out int amount, out LeadUnit unit)
+    {
+        amount = 0;
+        unit = LeadUnit.Hours;
+        text = text?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(text) || text.Length < 2)
+            return false;
+
+        switch (text[^1])
+        {
+            case 'm': unit = LeadUnit.Minutes; break;
+            case 'h': unit = LeadUnit.Hours; break;
+            case 'd': unit = LeadUnit.Days; break;
+            default: return false;
+        }
+
+        return int.TryParse(text.AsSpan(0, text.Length - 1), System.Globalization.NumberStyles.None,
+                   System.Globalization.CultureInfo.InvariantCulture, out amount)
+               && amount is >= 1 and <= 9999;
+    }
+
+    /// <summary>The first scheduled occurrence strictly after <paramref name="utcNow"/>, honouring the end date.</summary>
+    public DateTime? NextOccurrence(DateTime utcNow)
+    {
+        var n = Math.Max(1, Interval);
+        var today = utcNow.Date;
+
+        bool Accept(DateTime occurrence) =>
+            occurrence > utcNow && (EndDate is not { } end || occurrence.Date <= end.Date);
+
+        switch (Unit)
+        {
+            case RepeatUnit.Days:
+                for (var i = 0; i <= n; i++)
+                {
+                    var day = today.AddDays(i);
+                    if ((day - Epoch).Days % n == 0 && Accept(day + TimeOfDay))
+                        return day + TimeOfDay;
+                }
+
+                break;
+
+            case RepeatUnit.Weeks:
+                for (var i = 0; i <= 7 * n + 7; i++)
+                {
+                    var day = today.AddDays(i);
+                    if (day.DayOfWeek == DayOfWeek && (day - Epoch).Days / 7 % n == 0 && Accept(day + TimeOfDay))
+                        return day + TimeOfDay;
+                }
+
+                break;
+
+            default:
+                var firstOfMonth = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                for (var i = 0; i <= n + 1; i++)
+                {
+                    var month = firstOfMonth.AddMonths(i);
+                    if ((month.Year * 12 + month.Month - 1) % n != 0)
+                        continue;
+
+                    var occurrence = NthWeekdayOfMonth(month) + TimeOfDay;
+                    if (Accept(occurrence))
+                        return occurrence;
+                }
+
+                break;
+        }
+
+        return null;
+    }
+
+    /// <summary>True while <paramref name="utcNow"/> is within <see cref="DueLead"/> before the next occurrence.</summary>
+    public bool IsInDueWindow(DateTime utcNow) =>
+        DueLead > TimeSpan.Zero && NextOccurrence(utcNow) is { } next && utcNow >= next - DueLead;
 
     private DateTime NthWeekdayOfMonth(DateTime firstOfMonth)
     {

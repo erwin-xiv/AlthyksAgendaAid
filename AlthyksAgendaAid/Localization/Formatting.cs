@@ -76,6 +76,8 @@ public static class Formatting
 
     public static string[] UnitNames() => [Loc.T("unit.days"), Loc.T("unit.weeks"), Loc.T("unit.months")];
 
+    public static string[] LeadUnitNames() => [Loc.T("leadunit.minutes"), Loc.T("leadunit.hours"), Loc.T("leadunit.days")];
+
     /// <summary>Monday first, matching the editor's combo order.</summary>
     public static string[] DayNames() => Enumerable.Range(1, 7).Select(i => DayName((DayOfWeek)(i % 7))).ToArray();
 
