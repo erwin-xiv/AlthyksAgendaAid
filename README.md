@@ -109,6 +109,13 @@ The output lands in `AlthyksAgendaAid\bin\x64\<Configuration>\`.
 tracking, task exchange format, settings).
 
 
+### Manual testing
+
+Due times, lead times and alarms depend on the running game (status bar, sounds, login handling, layout). Before a
+release, go through the checklist in [MANUAL_TESTING.md](MANUAL_TESTING.md); the `/agenda debugtime` and
+`/agenda debugsound` commands make this possible without waiting.
+
+
 ### Loading in-game
 
 1. `/xlsettings` → *Experimental* → *Dev Plugin Locations*: add the full path to `AlthyksAgendaAid\bin\x64\Debug\AlthyksAgendaAid.dll`, save.
