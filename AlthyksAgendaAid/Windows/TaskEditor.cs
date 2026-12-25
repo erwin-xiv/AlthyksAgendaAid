@@ -26,6 +26,7 @@ public class TaskEditor
     private bool isVisible;
     private bool hasDue;
     private string dueText = string.Empty;
+    private string dueTimeText = string.Empty;
     private bool repeats;
     private int unit;
     private int interval;
@@ -56,7 +57,9 @@ public class TaskEditor
         labelIds = source?.LabelIds.ToList() ?? [];
         pendingLabelNames = [];
         hasDue = source?.DueDate is not null;
-        dueText = (source?.DueDate ?? DateTime.Today).ToString(DateFormat, CultureInfo.InvariantCulture);
+        var dueDefault = source?.DueDate ?? Clock.Now.Date.AddHours(Clock.Now.Hour + 1);
+        dueText = dueDefault.ToString(DateFormat, CultureInfo.InvariantCulture);
+        dueTimeText = FormatTime(dueDefault.TimeOfDay);
         repeats = source?.Repetition is not null;
         unit = (int)(source?.Repetition?.Unit ?? RepeatUnit.Days);
         interval = source?.Repetition?.Interval ?? 1;
@@ -64,7 +67,7 @@ public class TaskEditor
         timeText = FormatTime(source?.Repetition?.TimeOfDay ?? RepetitionPattern.DefaultTime((RepeatUnit)unit));
         dayOfWeek = ToIndex(source?.Repetition?.DayOfWeek ?? RepetitionPattern.DefaultDayOfWeek);
         weekOfMonth = (source?.Repetition?.WeekOfMonth ?? 1) - 1;
-        endText = (source?.Repetition?.EndDate ?? DateTime.Today.AddMonths(1))
+        endText = (source?.Repetition?.EndDate ?? Clock.Now.Date.AddMonths(1))
             .ToString(DateFormat, CultureInfo.InvariantCulture);
     }
 
@@ -74,7 +77,9 @@ public class TaskEditor
         Title = title.Trim(),
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
         LabelIds = labelIds.ToList(),
-        DueDate = hasDue && TryParseDate(dueText, out var due) ? due : null,
+        DueDate = hasDue && TryParseDate(dueText, out var dueDay) && TryParseTime(dueTimeText, out var dueTime)
+            ? dueDay.Date + dueTime
+            : null,
         Repetition = !repeats
             ? null
             : new RepetitionPattern
@@ -264,11 +269,21 @@ public class TaskEditor
             ImGui.SameLine();
             ImGui.SetNextItemWidth(Controls.Scale(110));
             ImGui.InputText("##due", ref dueText, 10);
-            dueValid = TryParseDate(dueText, out _);
-            if (!dueValid)
+            var dueDateValid = TryParseDate(dueText, out _);
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(Controls.Scale(60));
+            ImGui.InputText("##dueTime", ref dueTimeText, 5);
+            var dueTimeValid = TryParseTime(dueTimeText, out _);
+            dueValid = dueDateValid && dueTimeValid;
+            if (!dueDateValid)
             {
                 ImGui.SameLine();
                 ImGui.TextColored(Theme.Red, Loc.T("editor.expected_date", DateFormat));
+            }
+            else if (!dueTimeValid)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Theme.Red, Loc.T("editor.expected_time"));
             }
         }
 

@@ -48,7 +48,7 @@ public static class TaskExchange
             Title = Localization.Formatting.TaskTitle(task),
             Description = string.IsNullOrWhiteSpace(task.Description) ? null : task.Description,
             Labels = labelNames.Any() ? labelNames.ToList() : null,
-            Due = task.DueDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
+            Due = task.DueDate is { } due ? DueDateText.Format(due) : null,
         };
 
         if (task.Repetition is { } r)
@@ -100,7 +100,7 @@ public static class TaskExchange
 
         if (dto.Due is not null)
         {
-            if (!TryParseDate(dto.Due, out var due))
+            if (!DueDateText.TryParse(dto.Due, out var due))
             {
                 error = Loc.T("import.bad_due", dto.Due);
                 return false;

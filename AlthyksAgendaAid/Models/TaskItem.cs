@@ -145,6 +145,7 @@ public class TaskItem
     /// <summary>Ids of the assigned labels; an empty list means the task has no label ("None").</summary>
     public List<Guid> LabelIds { get; set; } = [];
 
+    /// <summary>Due date and time in local time; a plain date (time 00:00) is due from the start of that day.</summary>
     public DateTime? DueDate { get; set; }
     public RepetitionPattern? Repetition { get; set; }
 
@@ -153,6 +154,9 @@ public class TaskItem
     /// characters and have none. Tasks without repetition and without owner predate this rule and stay visible.
     /// </summary>
     public ulong? OwnerCharacterId { get; set; }
+
+    /// <summary>Whether the due date and time have been reached at the given local time.</summary>
+    public bool IsDueDateReached(DateTime localNow) => DueDate is { } due && due <= localNow;
 
     /// <summary>Revision of the preset definition this task was last synchronised with; 0 for normal tasks.</summary>
     public int PresetRevision { get; set; }

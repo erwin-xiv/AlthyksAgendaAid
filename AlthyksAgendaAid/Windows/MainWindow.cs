@@ -491,7 +491,7 @@ public class MainWindow : Window, IDisposable
         // The title wraps at the window edge, or in front of the markers/buttons.
         ImGui.PushTextWrapPos(groupX - spacing);
         if (due)
-            ImGui.TextColored(Theme.Red, Loc.T("task.due_overdue", title, $"{task.DueDate:yyyy-MM-dd}"));
+            ImGui.TextColored(Theme.Red, Loc.T("task.due_overdue", title, DueDateText.Format(task.DueDate.Value)));
         else if (state == TaskState.Done)
             ImGui.TextColored(Theme.Dim, title);
         else
@@ -553,7 +553,7 @@ public class MainWindow : Window, IDisposable
         if (task.DueDate is { } dueDate && !due)
         {
             ImGui.PushTextWrapPos(ImGui.GetContentRegionMax().X - pad.X);
-            ImGui.TextColored(Theme.Dim, Loc.T("task.due", $"{dueDate:yyyy-MM-dd}"));
+            ImGui.TextColored(Theme.Dim, Loc.T(DueDateText.HasTime(dueDate) ? "task.due_at" : "task.due", DueDateText.Format(dueDate)));
             ImGui.PopTextWrapPos();
         }
         ImGui.Unindent();
