@@ -22,6 +22,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Plugin language; Auto follows the game client language (English if unsupported).</summary>
     public Localization.LanguageSetting Language { get; set; } = Localization.LanguageSetting.Auto;
 
+    /// <summary>Settings that are stored per character (content id).</summary>
+    public Dictionary<ulong, CharacterSettings> Characters { get; set; } = [];
+
     public bool ShowDtrEntry { get; set; } = true;
 
     /// <summary>Status bar entry: colour the due, in-progress and done counts.</summary>
@@ -41,8 +44,35 @@ public class Configuration : IPluginConfiguration
     public float CompactWidth { get; set; }
     public float CompactHeight { get; set; }
 
+    /// <summary>Whether alarms play a sound for this character; false for characters without stored settings.</summary>
+    public bool GetAlarmSound(ulong character) =>
+        CharacterSettings.AlarmSoundOf(Characters, character);
+
+    public void SetAlarmSound(ulong character, bool play)
+    {
+        if (!Characters.TryGetValue(character, out var settings))
+            settings = Characters[character] = new CharacterSettings();
+        settings.AlarmSound = play;
+        Save();
+    }
+
     public void Save()
     {
         Plugin.PluginInterface.SavePluginConfig(this);
     }
+}
+
+/// <summary>Per-character plugin settings.</summary>
+[Serializable]
+public class CharacterSettings
+{
+    /// <summary>Default of the alarm sound for characters that never changed it.</summary>
+    public const bool DefaultAlarmSound = true;
+
+    /// <summary>Play a sound when an alarm is triggered.</summary>
+    public bool AlarmSound { get; set; } = DefaultAlarmSound;
+
+    /// <summary>Alarm sound setting of a character; the default for characters without stored settings.</summary>
+    public static bool AlarmSoundOf(IReadOnlyDictionary<ulong, CharacterSettings> characters, ulong character) =>
+        characters.TryGetValue(character, out var settings) ? settings.AlarmSound : DefaultAlarmSound;
 }

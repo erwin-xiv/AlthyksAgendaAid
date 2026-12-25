@@ -76,6 +76,11 @@
   "settings.statusbar": "Barre d'état",
   "settings.show_dtr": "Afficher l'entrée dans la barre d'état",
   "settings.dtr_colored": "Utiliser des détails colorés",
+  "settings.alarms": "Alarmes",
+  "settings.alarm_sound": "Jouer un son lorsqu'une alarme se déclenche",
+  "settings.alarm_sound.test": "Tester",
+  "settings.alarm_sound.note": "Enregistré séparément pour chaque personnage.",
+  "settings.alarm_sound.login": "Connectez-vous avec un personnage pour modifier ce paramètre.",
 
   "editor.title.new": "Nouvelle tâche",
   "editor.title.edit": "Modifier la tâche",

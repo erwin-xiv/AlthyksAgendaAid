@@ -49,6 +49,9 @@ public sealed class Plugin : IDalamudPlugin
     private long lastAlarmCheck;
     private long lastFlicker;
 
+    private static readonly System.TimeSpan DebugSoundDelay = System.TimeSpan.FromSeconds(1.5);
+    private readonly System.Threading.CancellationTokenSource shutdown = new();
+
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
@@ -82,6 +85,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        shutdown.Cancel();
         Framework.Update -= OnFrameworkUpdate;
         tasks.Changed -= alarm.Check;
         PluginInterface.UiBuilder.Draw -= Draw;
@@ -151,6 +155,31 @@ public sealed class Plugin : IDalamudPlugin
     private void OnCommand(string command, string args)
     {
         var trimmed = args.Trim();
+        if (trimmed.StartsWith("debugsound", System.StringComparison.OrdinalIgnoreCase))
+        {
+            // Testing aid, played after a short delay so that it does not clash with the chat box's own sound for
+            // entering a command:
+            //   /agenda debugsound <1-16>      plays the sound of <se.N> in chat
+            //   /agenda debugsound raw <id>    plays an internal sound effect id (to verify the <se.N> offset)
+            var argument = trimmed["debugsound".Length..].Trim();
+            var raw = argument.StartsWith("raw", System.StringComparison.OrdinalIgnoreCase);
+            var numberText = raw ? argument["raw".Length..].Trim() : argument;
+            var number = uint.TryParse(numberText, out var parsed) ? parsed : AlarmSound.DefaultNumber;
+            if (!raw && number is < AlarmSound.MinNumber or > AlarmSound.MaxNumber)
+            {
+                ChatGui.PrintError($"[debugsound] Use a number from {AlarmSound.MinNumber} to {AlarmSound.MaxNumber}, or 'raw <id>'.");
+                return;
+            }
+
+            var label = raw
+                ? $"internal sound effect {number}"
+                : $"<se.{number}> (internal {number + AlarmSound.ChatNumberOffset})";
+            ChatGui.Print($"[debugsound] Playing {label} in {DebugSoundDelay.TotalSeconds:0.#} s.");
+            Framework.RunOnTick(() => { if (raw) AlarmSound.PlayRaw(number); else AlarmSound.Play(number); },
+                DebugSoundDelay, cancellationToken: shutdown.Token);
+            return;
+        }
+
         if (trimmed.StartsWith("debugtime", System.StringComparison.OrdinalIgnoreCase))
         {
             HandleDebugTime(trimmed["debugtime".Length..].Trim());
@@ -222,6 +251,13 @@ public sealed class Plugin : IDalamudPlugin
     {
         commandInfo.HelpMessage = Loc.T("cmd.help", DisplayName, CommandName);
         aliasInfo.HelpMessage = Loc.T("cmd.alias", CommandName);
+    }
+
+    private void OnAlarmTriggered(System.Collections.Generic.IReadOnlyList<Models.TaskItem> triggered)
+    {
+        var character = TaskService.CurrentCharacter;
+        if (character != 0 && Configuration.GetAlarmSound(character))
+            AlarmSound.Play();
     }
 
     /// <summary>Clicking the status bar entry acknowledges a running alarm and toggles the overview.</summary>

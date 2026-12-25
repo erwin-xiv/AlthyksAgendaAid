@@ -76,6 +76,11 @@
   "settings.statusbar": "Statusleiste",
   "settings.show_dtr": "Eintrag in der Statusleiste anzeigen",
   "settings.dtr_colored": "Farbige Details verwenden",
+  "settings.alarms": "Alarme",
+  "settings.alarm_sound": "Ton abspielen, wenn ein Alarm ausgelöst wird",
+  "settings.alarm_sound.test": "Testen",
+  "settings.alarm_sound.note": "Wird für jeden Charakter separat gespeichert.",
+  "settings.alarm_sound.login": "Melde dich mit einem Charakter an, um diese Einstellung zu ändern.",
 
   "editor.title.new": "Neue Aufgabe",
   "editor.title.edit": "Aufgabe bearbeiten",

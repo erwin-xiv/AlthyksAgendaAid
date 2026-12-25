@@ -727,5 +727,20 @@ public class MainWindow : Window, IDisposable
                 plugin.UpdateDtr();
             }
         });
+        Controls.Fieldset(Loc.T("settings.alarms"), () =>
+        {
+            var character = TaskService.CurrentCharacter;
+            ImGui.BeginDisabled(character == 0);
+            var sound = character != 0 ? config.GetAlarmSound(character) : CharacterSettings.DefaultAlarmSound;
+            if (ImGui.Checkbox(Loc.Id("settings.alarm_sound", "alarmSound"), ref sound))
+                config.SetAlarmSound(character, sound);
+            ImGui.SameLine();
+            if (ImGui.Button(Loc.Id("settings.alarm_sound.test", "alarmSoundTest")))
+                AlarmSound.Play();
+            ImGui.EndDisabled();
+
+            ImGui.TextColored(Theme.Dim, Loc.T(character != 0 ? "settings.alarm_sound.note" : "settings.alarm_sound.login"));
+        });
+
     }
 }
