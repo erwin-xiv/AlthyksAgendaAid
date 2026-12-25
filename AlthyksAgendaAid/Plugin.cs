@@ -42,10 +42,12 @@ public sealed class Plugin : IDalamudPlugin
     private const long DtrIntervalMs = 1000;
     private const long ResetIntervalMs = 10_000;
     private const long AlarmIntervalMs = 60_000;
+    private const long FlickerIntervalMs = 600;
 
     private long lastDtrUpdate;
     private long lastReset;
     private long lastAlarmCheck;
+    private long lastFlicker;
 
     public Plugin()
     {
@@ -64,7 +66,7 @@ public sealed class Plugin : IDalamudPlugin
         alarm = new AlarmService(tasks);
         tasks.Changed += alarm.Check;
 
-        dtr = new DtrService(Configuration, tasks, OnDtrClick);
+        dtr = new DtrService(Configuration, tasks, alarm, OnDtrClick);
 
         commandInfo = new CommandInfo(OnCommand);
         aliasInfo = new CommandInfo(OnCommand);
@@ -131,6 +133,13 @@ public sealed class Plugin : IDalamudPlugin
             alarm.Check();
         }
 
+        // The flicker only runs while an alarm is active; it just swaps between two cached status bar texts.
+        if (alarm.IsActive && now - lastFlicker >= FlickerIntervalMs)
+        {
+            lastFlicker = now;
+            dtr.Flicker();
+        }
+
         if (now - lastDtrUpdate >= DtrIntervalMs)
         {
             lastDtrUpdate = now;
@@ -191,7 +200,7 @@ public sealed class Plugin : IDalamudPlugin
             : "[debugtime] Off, using the real time.");
     }
 
-    public void UpdateDtr() => dtr.Update();
+    public void UpdateDtr() => dtr.Rebuild();
 
     /// <summary>Applies the language chosen in the settings and refreshes the texts that are not drawn every frame.</summary>
     public void SetLanguage(LanguageSetting setting)
@@ -206,7 +215,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         UpdateCommandHelp();
         TaskEditorWindow.RefreshTitle();
-        dtr.Update();
+        dtr.Rebuild();
     }
 
     private void UpdateCommandHelp()
@@ -219,6 +228,7 @@ public sealed class Plugin : IDalamudPlugin
     private void OnDtrClick()
     {
         alarm.Acknowledge();
+        dtr.Update();
         ToggleMainUiOnOverview();
     }
 
